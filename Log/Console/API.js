@@ -761,11 +761,13 @@ app.post("/return/data", tokenVerify, async (req, res) => {
       const store = sortedStores[i];
       const isFav = favMap.has(store.storeName);
       let order = ``;
+      let nahAct = "https://img.icons8.com/?size=100&id=KS3ARUzPXuOj&format=png&color=000000"
+      let Act = "https://img.icons8.com/?size=100&id=YrqQaTEULfVl&format=png&color=000000"
       if (isFav) {
-        order = `<img src="https://img.icons8.com/?size=100&id=84925&format=png&color=F4D03F" alt="" id="starOff">
-           <img src="https://img.icons8.com/?size=100&id=85784&format=png&color=FFFFFF" alt="" id="starOn">`;
+        order = `<img src="${Act}" alt="" id="starOff">
+           <img src="${nahAct}" alt="" id="starOn">`;
       } else {
-        order = `<img src="https://img.icons8.com/?size=100&id=85784&format=png&color=FFFFFF" alt="" id="starOff"><img src="https://img.icons8.com/?size=100&id=84925&format=png&color=F4D03F" alt="" id="starOn">`;
+        order = `<img src="${nahAct}" alt="" id="starOff"><img src="${Act}" alt="" id="starOn">`;
       }
       const obs = await obsolence.findOne({
         storeName: sortedStores[i].storeName,
