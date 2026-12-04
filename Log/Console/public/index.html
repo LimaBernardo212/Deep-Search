@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>While Whale: Tools for business</title>
+    <title>Olimpo: Tools for business</title>
     <meta
       name="description"
       content="Fast, privacy-first tools for everyday tasks—no sign-up, no clutter."
@@ -23,35 +23,7 @@
   <body style="background-color: #0d0d0d;">
 
 
-    <div class="country">
-      <a href="#">
-        <button class="en selectedCountry"><img
-          src="https://flagcdn.com/16x12/us.png"
-          srcset="https://flagcdn.com/32x24/us.png 2x,
-            https://flagcdn.com/48x36/us.png 3x"
-          width="32"
-          height="24"
-          alt="United States"></button>
-      </a>
-  <a href="/WhileWhaleBR/">
-    <button class="br countryBtn"><img
-    src="https://flagcdn.com/16x12/br.png"
-    srcset="https://flagcdn.com/32x24/br.png 2x,
-      https://flagcdn.com/48x36/br.png 3x"
-    width="32"
-    height="24"
-    alt="Brazil"></button>
-  </a>
-  <a href="/whilewhaleES">
-    <button class="es countryBtn"><img
-    src="https://flagcdn.com/16x12/es.png"
-    srcset="https://flagcdn.com/32x24/es.png 2x,
-      https://flagcdn.com/48x36/es.png 3x"
-    width="32"
-    height="24"
-    alt="Spain"></button>
-  </a>
-    </div>
+   
 
     <header class="nav-content navigatorContainer">
       <div class="img-content navigatorContainer">
@@ -83,8 +55,8 @@
         <div class="infos-container">
           <div class="text-content">
             <h1>
-              <strong class="consoleWrite">//</strong> While
-              <strong class="consoleWrite">Whale</strong> tools to manage
+              <strong class="consoleWrite">//</strong>
+              <strong class="consoleWrite">OLIMPO</strong> tools to manage
               <strong id="dinamicState"></strong>
             </h1>
             <p>
@@ -134,37 +106,13 @@
       </section>
       <div id="SBNToService"></div>
       <section class="Ass-Plan">
-        <div class="Text-Plan">
-          <h1>Our subscription <strong class="GreenCard">Plans</strong></h1>
-        </div>
-        <div class="Plans-content">
-          <div class="Pro" style="opacity: 0; margin-top: 10vh; margin-bottom: 5vh;">
-            <p class="Indicated">Most Popular</p>
-            <h1 class="Price">
-              <strong class="GreenCard">$</strong>27,90<span class="period"
-                >/mo</span
-              >
-            </h1>
-            <div class="beneficios">
-              <p><strong class="consoleWrite">>></strong> Unlimited storage</p>
-              <p>
-                <strong class="consoleWrite">>></strong> Priority support 24/7
-              </p>
-              <p><strong class="consoleWrite">>></strong> Advanced analytics</p>
-              <p>
-                <strong class="consoleWrite">>></strong> Custom integrations
-              </p>
-              <p><strong class="consoleWrite">>></strong> Team collaboration</p>
-              <button id="Plani">Get Started</button>
-            </div>
-          </div>
-        </div>
+        <!--4 planos aq-->
       </section>
     </main>
     <div id="MainToFooter"></div>
     <footer class="desapearRandom">
       <div class="footLogo">
-        <img src="img/Transparent.png" alt="" />
+        <img src="img/Olimpo.png" alt="" />
         <p class="letrasMiudas">
           2026 © All right Reserved ® If you've made it this far, know that this website was made with a lot of care.
         </p>
@@ -238,6 +186,7 @@
       const text = document.querySelector(".text");
       const imgSect = document.querySelector(".TapaBuraco");
       const nav = document.querySelector(".nav-content");
+      const nav_img = document.querySelector(".img-content");
       const hero = document.querySelector(".Hero-Section");
       const service = document.querySelector(".Text-Plan");
       const schedule = document.querySelector(".Basic");
@@ -280,6 +229,7 @@
               country.style.opacity = '0'
               el.target.classList.add("UpperActiveText");
               nav.classList.add("NavigatorActive");
+              nav_img.classList.add("IsNavigatorActive");
             }
           });
         },
@@ -303,8 +253,9 @@
         (e) => {
           e.forEach((el) => {
             if (el.isIntersecting) {
-              country.style.opacity = '1'
+              country.style.opacity = '1';
               nav.classList.remove("NavigatorActive");
+              nav_img.classList.remove("IsNavigatorActive");
             }
           });
         },
@@ -330,6 +281,7 @@
             if (el.isIntersecting) {
               nav.classList.remove("NavigatorActive");
               el.target.classList.add("UpperActiveText");
+              nav_img.classList.remove("IsNavigatorActive");
             }
           });
         },
