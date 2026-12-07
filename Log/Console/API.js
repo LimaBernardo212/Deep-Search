@@ -1015,7 +1015,7 @@ app.post("/CadNewStore", tokenVerify, upload.any(), async (req, res) => {
     console.log("✅ Loja cadastrada:", newStore._id);
     console.log("📁 Imagem salva em:", imageInfo?.path || "sem imagem");
 
-    return res.redirect("/choice/mode");
+    return res.redirect("/services/register");
   } catch (error) {
     console.error("❌ Erro ao cadastrar loja:", error);
 
@@ -1788,7 +1788,7 @@ app.get("/return/data/schedule", tokenVerify, async (req, res) => {
       </p>
     </div>
     <div class="img-plus">
-      <img src="https://img.icons8.com/?size=100&id=95779&format=png&color=FFFFFF">
+      <img src="https://img.icons8.com/?size=100&id=1OvPrBUWbMke&format=png&color=000000">
     </div>
   </div>
 </div>
@@ -1837,7 +1837,7 @@ app.get("/return/data/schedule", tokenVerify, async (req, res) => {
       if (schedule.payed) {
         let htmlD = `
         <div class="union">
-          <div class="payed-symbol" title="Previously paid"> <img src="https://img.icons8.com/?size=100&id=122142&format=png&color=FFFFFF"></div>
+          <div class="payed-symbol" title="Previously paid"> <img src="https://img.icons8.com/?size=100&id=RBKxppXdRDCC&format=png&color=000000"></div>
               <div class="schedule-content schedule-payed">
                 <div class="schedule-data" data-dia="${day}" data-hour="${hour}" data-storeName="${storeName}" data-functionary="${functionary}">
           <div class="schedule-StoreName" ><strong class="consoleWrite">${
@@ -1859,7 +1859,7 @@ app.get("/return/data/schedule", tokenVerify, async (req, res) => {
                 <div class="lateralInfos">
           <div class="delete">
               <img
-                src="https://img.icons8.com/?size=100&id=83149&format=png&color=FFFFFF"
+                src="https://img.icons8.com/?size=100&id=X3PpUHcCmmeD&format=png&color=000000"
               />
             </div>
           <div class="columnUnion">
@@ -1902,7 +1902,7 @@ app.get("/return/data/schedule", tokenVerify, async (req, res) => {
       <div class="lateralInfos">
         <div class="delete">
             <img
-              src="https://img.icons8.com/?size=100&id=83149&format=png&color=FFFFFF"
+              src="https://img.icons8.com/?size=100&id=X3PpUHcCmmeD&format=png&color=000000"
             />
           </div>
         <div class="columnUnion">
@@ -1934,7 +1934,7 @@ app.get("/return/data/schedule", tokenVerify, async (req, res) => {
           </p>
           </div>
           <div class="img-plus">
-            <img src="https://img.icons8.com/?size=100&id=95779&format=png&color=FFFFFF">
+            <img src="https://img.icons8.com/?size=100&id=1OvPrBUWbMke&format=png&color=000000">
           </div>
         </div></div>`;
     return res.status(201).json({ ok: "ok", push: htmlFULL });
@@ -2651,7 +2651,7 @@ app.get("/verify/have/stores", tokenVerify, async (req, res) => {
       </p>
     </div>
     <div class="img-plus">
-      <img src="https://img.icons8.com/?size=100&id=95779&format=png&color=FFFFFF">
+      <img src="https://img.icons8.com/?size=100&id=1OvPrBUWbMke&format=png&color=000000">
     </div>
   </div>
 </div>`,
@@ -3241,7 +3241,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
     let returnS = servicesReturner + "</section>";
     let htmlBasePageModel3 = `<header class="nb">
         <button class="nButton" id="back">
-            <img src="https://img.icons8.com/?size=100&id=99996&format=png&color=FFFFFF" alt="">
+            <img src="https://img.icons8.com/?size=100&id=81iygwWJnoDA&format=png&color=000000" alt="">
         </button>
     </header>
     
@@ -3370,7 +3370,7 @@ app.post("/pay/plans/buy", tokenVerify, async (req, res) => {
           user_email: email,
         },
       },
-      success_url: `https://xbtl8ft1-3000.brs.devtunnels.ms/cad/plan?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `http://localhost:3000/cad/plan?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `http://localhost:3000/cancel/payment`,
       customer_email: email,
       metadata: {
@@ -3913,7 +3913,7 @@ app.post("/pay/schedule", tokenVerify, async (req, res) => {
         },
       },
 
-      success_url: `https://xbtl8ft1-3000.brs.devtunnels.ms/schedule/success?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `http://localhost:3000/schedule/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `http://localhost:3000/cancel/payment`,
       customer_email: email,
       metadata: {
@@ -4272,7 +4272,7 @@ app.get("/schedule/success", async (req, res) => {
 
         <div class="footer">
             <p>This is an automated email. Please do not reply to this message.</p>
-            <p style="margin-top: 8px;">© 2025 Your Appointment System</p>
+            <p style="margin-top: 8px;">© 2026 Your Appointment System</p>
         </div>
     </div>
 </body>
@@ -4325,7 +4325,7 @@ app.get("/return/data/plans", tokenVerify, async (req, res) => {
       </p>
     </div>
     <div class="img-plus">
-      <img src="https://img.icons8.com/?size=100&id=95779&format=png&color=FFFFFF">
+      <img src="https://img.icons8.com/?size=100&id=1OvPrBUWbMke&format=png&color=000000">
     </div>
   </div>
 </div>`;
@@ -4462,7 +4462,7 @@ app.get("/render/stores/plan", tokenVerify, async (req, res) => {
       </p>
     </div>
     <div class="img-plus">
-      <img src="https://img.icons8.com/?size=100&id=95779&format=png&color=FFFFFF">
+      <img src="https://img.icons8.com/?size=100&id=1OvPrBUWbMke&format=png&color=000000">
     </div>
   </div>
 </div>`;
@@ -7485,7 +7485,7 @@ app.get("/obsolence/rend", tokenVerify, async (req, res) => {
               </div>
               <div class="obsolenceDiv-call">
                 <img
-                  src="https://img.icons8.com/?size=100&id=120871&format=png&color=FFFFFF"
+                  src="https://img.icons8.com/?size=100&id=h9tpHZmpkLWb&format=png&color=000000"
                   alt=""
                 />
               </div>
@@ -7751,6 +7751,7 @@ app.get("/register/store-mode:type", tokenVerify, async (req, res) => {
     })
   }
 })
+
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
   console.log(`📧 Sistema de recuperação de senha ativo`);

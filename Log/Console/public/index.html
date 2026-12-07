@@ -126,7 +126,7 @@
                 <li><strong class="consoleWrite">>></strong>Get acess to Olimpus Mith.</li>
                 <li><strong class="consoleWrite">>></strong> Maximize your speed and organization in client interactions.</li>
               </ul>
-              <button>Start immediately</button>
+              <button class="bubu">Start immediately</button>
             </div>
           </div>
           <div class="workboxes" id="project">
@@ -145,7 +145,7 @@
                 <li><strong class="consoleWrite">>></strong>Get acess to Olimpus Mith.</li>
                 <li><strong class="consoleWrite">>></strong> Maximize your speed and organization in client interactions.</li>
               </ul>
-              <button>Start immediately</button>
+              <button class="bubu">Start immediately</button>
             </div>
           </div>
           <div class="workboxes" id="treatment">
@@ -164,7 +164,7 @@
                 <li><strong class="consoleWrite">>></strong>Get acess to Olimpus Mith.</li>
                 <li><strong class="consoleWrite">>></strong> Maximize the organization of your clinic.</li>
               </ul>
-              <button>Start immediately</button>
+              <button class="bubu">Start immediately</button>
             </div>
           </div>
           <div class="workboxes" id="commerce">
@@ -183,7 +183,7 @@
                 <li><strong class="consoleWrite">>></strong>Get acess to Olimpus Mith.</li>
                 <li><strong class="consoleWrite">>></strong> Maximize your sales and expand your productive scope.</li>
               </ul>
-              <button>Start immediately</button>
+              <button class="bubu">Start immediately</button>
             </div>
           </div>
         </span>
@@ -238,6 +238,7 @@
   </body>
   <script>
     window.addEventListener("DOMContentLoaded", async () => {
+      const transition = document.querySelector("#heroToSBN");
       const req = await fetch("/api/me", {
         method: "GET",
         headers: { "Content-Type": "application/json" },
@@ -251,6 +252,7 @@
           window.location.href = "/stores/home";
         }
       }
+      
       const text = document.querySelector(".text");
       const imgSect = document.querySelector(".TapaBuraco");
       const nav = document.querySelector(".nav-content");
@@ -451,6 +453,12 @@
         }
          
       });
+      const bubu = document.querySelectorAll(".bubu");
+      bubu.forEach(el => {
+        el.addEventListener("click", () => {
+          window.location.href = "/pay/plans";
+        })
+      })
       if(controlVar == 0){
         leftControler.style.opacity = "0";
         setTimeout(() => {
