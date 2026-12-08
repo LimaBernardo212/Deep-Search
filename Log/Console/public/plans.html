@@ -207,6 +207,7 @@
           </div>
         </span>
       </div>
+      <div class="selectedIndicatorC"><span class="counter"> Price: $00,00</span><button id="goatIndicator">Next<strong class="consoleWrite"> >></strong></button></div>
     </section>
   </body>
   <script>
@@ -311,87 +312,199 @@
     const projectBubu = document.querySelector("#projectBubu");
     const treatmentBubu = document.querySelector("#treatmentBubu");
     const commerceBubu = document.querySelector("#commerceBubu");
-    scheduleBubu.addEventListener("click", async () => {
-      try {
-        const req = await fetch("/pay/ass", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            plan: "Module Schedule",
-            price: 34.9 * 100,
-            storeName: "Log",
-          }),
-        });
-        if (req.ok) {
-          console.log("Aparentemente deu tudo certo");
-          const data = await req.json();
-          const url = data.url;
-          window.location.href = url;
-        } else {
-          const data = await req.json();
-          console.error(data);
+    let selected = [];
+    let nameSelected = [];
+    const schedule = document.querySelector("#schedule");
+    const project = document.querySelector("#project");
+    const treatment = document.querySelector('#treatment')
+    const commerce = document.querySelector('#commerce');
+    const finisher = document.querySelector("#goatIndicator")
+    const span = document.querySelector(".counter")
+    let scheduleBubuS = false;
+    let projectBubuS = false;
+    let treatmentBubuS = false;
+    let commerceBubuS = false;
+    let divisorDaMedia = selected.length;
+    let somaDaMedia = selected.reduce((a,at) => a + at, 0);
+    let ValorAtual = somaDaMedia
+    scheduleBubu.addEventListener("click", () => {
+      if (scheduleBubuS != true) {
+        selected.push(34.9);
+        nameSelected.push("Schedule Module")
+        scheduleBubuS = true;
+        schedule.style.border = "1px solid #29a65f";
+        schedule.style.backgroundColor = "#262526";
+        console.log(selected.join(","));
+        divisorDaMedia = selected.length;
+        somaDaMedia = selected.reduce((a,at) => a + at, 0)
+        ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
         }
-      } catch (error) {
-        console.error(error);
+      } else {
+        let index = selected.indexOf(34.9);
+        let indexName = nameSelected.indexOf("Schedule Module")
+        if (index !== -1) {
+          selected.splice(index, 1);
+        }
+        if (indexName !== -1){
+          nameSelected.splice(indexName,1)
+        }
+        console.log(selected.join(","));
+        scheduleBubuS = false;
+        schedule.style.border = "1px solid #a6a6a64d";
+        schedule.style.backgroundColor = "transparent";
+        console.log(selected.join(","));
+          divisorDaMedia = selected.length;
+         somaDaMedia = selected.reduce((a,at) => a + at, 0)
+         ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
+        }
       }
     });
-    treatmentBubu.addEventListener("click", async () => {
-      try {
-        const req = await fetch("/pay/ass", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            plan: "Module Treatment",
-            price: 43.7 * 100,
-            storeName: "Log",
-          }),
-        });
-        if (req.ok) {
-          console.log("Aparentemente deu tudo certo");
-          const data = await req.json();
-          const url = data.url;
-          window.location.href = url;
-        } else {
-          const data = await req.json();
-          console.error(data);
+    projectBubu.addEventListener("click", () => {
+      if (projectBubuS != true) {
+        selected.push(27.3);
+        nameSelected.push("Project Module")
+        projectBubuS = true;
+        project.style.border = "1px solid #29a65f";
+        project.style.backgroundColor = "#262526";
+        console.log(selected.join(","));
+          divisorDaMedia = selected.length;
+       somaDaMedia = selected.reduce((a,at) => a + at, 0)
+         ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
         }
-      } catch (error) {
-        console.error(error);
+      } else {
+        let index = selected.indexOf(27.3);
+        let indexName = nameSelected.indexOf("Project Module")
+        if (index !== -1) {
+          selected.splice(index, 1);
+        }
+        if (indexName !== -1){
+          nameSelected.splice(indexName,1)
+        }
+        console.log(selected.join(","));
+        projectBubuS = false;
+        project.style.border = "1px solid #a6a6a64d";
+        project.style.backgroundColor = "transparent";
+        console.log(selected.join(","));
+          divisorDaMedia = selected.length;
+         somaDaMedia = selected.reduce((a,at) => a + at, 0)
+         ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
+        }
       }
     });
-    projectBubu.addEventListener("click", async () => {
-      try {
-        const req = await fetch("/pay/ass", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            plan: "Module Project",
-            price: 27.3 * 100,
-            storeName: "Log",
-          }),
-        });
-        if (req.ok) {
-          console.log("Aparentemente deu tudo certo");
-          const data = await req.json();
-          const url = data.url;
-          window.location.href = url;
-        } else {
-          const data = await req.json();
-          console.error(data);
+    treatmentBubu.addEventListener("click", () => {
+      if (treatmentBubuS != true) {
+        selected.push(43.7);
+        nameSelected.push("Treatment Module")
+        treatmentBubuS = true;
+        treatment.style.border = "1px solid #29a65f";
+        treatment.style.backgroundColor = "#262526";
+        console.log(selected.join(","));
+          divisorDaMedia = selected.length;
+         somaDaMedia = selected.reduce((a,at) => a + at, 0)
+         ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
         }
-      } catch (error) {
-        console.error(error);
+      } else {
+        let index = selected.indexOf(43.7);
+        let indexName = nameSelected.indexOf("Treatment Module")
+        if (index !== -1) {
+          selected.splice(index, 1);
+        }
+        if (indexName !== -1){
+          nameSelected.splice(indexName,1)
+        }
+        console.log(selected.join(","));
+        treatmentBubuS = false;
+        treatment.style.border = "1px solid #a6a6a64d";
+        treatment.style.backgroundColor = "transparent";
+        console.log(selected.join(","));
+          divisorDaMedia = selected.length;
+         somaDaMedia = selected.reduce((a,at) => a + at, 0)
+         ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
+        }
       }
-    });
-    commerceBubu.addEventListener("click", async () => {
+    })
+    commerceBubu.addEventListener("click", () => {
+      if (commerceBubuS != true) {
+        selected.push(32.9);
+        nameSelected.push("Commerce Module")
+        commerceBubuS = true;
+        commerce.style.border = "1px solid #29a65f";
+        commerce.style.backgroundColor = "#262526";
+        console.log(selected.join(","));
+          divisorDaMedia = selected.length;
+         somaDaMedia = selected.reduce((a,at) => a + at, 0)
+         ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
+        }
+      } else {
+        let index = selected.indexOf(32.9);
+        let indexName = nameSelected.indexOf("Commerce Module")
+        if (index !== -1) {
+          selected.splice(index, 1);
+        }
+        if (indexName !== -1){
+          nameSelected.splice(indexName,1)
+        }
+        console.log(selected.join(","));
+        commerceBubuS = false;
+        commerce.style.border = "1px solid #a6a6a64d";
+        commerce.style.backgroundColor = "transparent";
+        console.log(selected.join(","));
+          divisorDaMedia = selected.length;
+         somaDaMedia = selected.reduce((a,at) => a + at, 0)
+         ValorAtual = somaDaMedia
+        console.log(ValorAtual)
+        if (isNaN(ValorAtual)){
+          span.innerHTML = `Total Price: $00,00`
+        }else{
+          span.innerHTML = `Total Price: $${ValorAtual.toFixed(2)}`
+        }
+      }
+    })
+    finisher.addEventListener("click", async () => {
       try {
         const req = await fetch("/pay/ass", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            plan: "Module E-Commerce",
-            price: 32.9 * 100,
-            storeName: "Log",
+            plan: `Subscription Plan for: ${nameSelected.join(",")}`,
+            price: ValorAtual * 100,
+            storeName: "OLIMPUS",
+            plansArray: nameSelected,
           }),
         });
         if (req.ok) {

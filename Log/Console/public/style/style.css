@@ -4191,3 +4191,72 @@ background-color: var(--cor04);
 .leftControlerZ{
   left: -1vw;
 }
+.Ass-PlanC {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background-color: var(--cor04);
+  width: 100vw;
+  height: 100vh;
+  margin-top: 10vh;
+}
+.Text-Plan{
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  margin: 5vh 0;
+}
+.Plans-content{
+  display: flex;
+  align-items: center;
+}
+.Basic{
+  width: 25vw;
+  height: 80vh;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--cor01Esvoaçada);
+}
+.Basic >  .Price{
+  font-family: var(--fontSpace);
+  color: var(--cor05);
+  margin-top: 5vh;
+  font-size: 3.5em;
+}
+.Basic h1{
+  margin: 2vh 3vw;
+  font-family: var(--fontRoboto);
+  font-size: 2em;
+  color: var(--cor05);
+}
+.Basic p{
+  margin: 0 3.5vw;
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+
+}
+.txt-updater{
+  opacity: 1;
+    width: 90vw;
+    min-height: 30vh;
+    margin-top: 2vh;
+    margin-left: 2.3vw;
+    margin-bottom: 5vh;
+    border-top: 1px solid var(--cor01Esvoaçada);
+}
+.txt-updater h1{
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  margin: 4vh 3vw 2vh 3vw;
+}
+.txt-updater p{
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  margin-left: 4vw;
+  margin-bottom: 3vh;
+}
+.microL{
+  font-size: 0.6em;
+}

@@ -3228,8 +3228,8 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
     let plansReturner = plansArray.join("");
     let planStcr = ``;
     if (plansArray.length > 0) {
-      planStcr = `<div class="trasition"></div>
-    <section class="Ass-Plan">
+      planStcr = `<div id="SBNToService"></div>
+    <section class="Ass-PlanC">
       <div class="Text-Plan" style="opacity: 1">
         <h1>Choose Your <strong class="GreenCard">Plan</strong></h1>
       </div>
@@ -3539,6 +3539,11 @@ app.post("/plans/register/bank", tokenVerify, async (req, res) => {
     branch_code,
     account_number,
   });
+  console.log(holder_name,
+    holder_type,
+    bank_code,
+    branch_code,
+    account_number,)
   try {
     const account = await stripe.accounts.create({
       type: "express",
@@ -3963,13 +3968,13 @@ app.get("/schedule/success", async (req, res) => {
       if (!findOne) {
         return res.status(404).json({ error: "n encontrado" });
       }
-      console.log(findOne.totalCash + find.totalPrice);
+      let valorTotal = findOne.totalCash + find.totalPrice
       const updt = await store_data_schema.findOneAndUpdate(
         {
           storeName: find.storeName,
         },
         {
-          totalCash: findOne.totalCash + parseInt(find.totalPrice),
+          totalCash: findOne.money + find.totalPrice,
           totalAppointmentsPayed: findOne.totalAppointmentsPayed + 1,
           money: findOne.money + find.totalPrice,
         },
@@ -5616,9 +5621,9 @@ app.get("/prefs/render", tokenVerify, async (req, res) => {
       });
     }
     if (storeB.prePayment) {
-      st = `<img src="https://img.icons8.com/?size=100&id=122178&format=png&color=FFFFFF" id="prePayOn"><img src="https://img.icons8.com/?size=100&id=90219&format=png&color=FFFFFF" id="prePayOff"></img>`;
+      st = `<img src="https://img.icons8.com/?size=100&id=OfMKHlRNbM6O&format=png&color=000000" id="prePayOn"><img src="https://img.icons8.com/?size=100&id=KSeAEidQMwj7&format=png&color=000000" id="prePayOff"></img>`;
     } else {
-      st = `<img src="https://img.icons8.com/?size=100&id=90219&format=png&color=FFFFFF" id="prePayOn"></img><img src="https://img.icons8.com/?size=100&id=122178&format=png&color=FFFFFF" id="prePayOff">`;
+      st = `<img src="https://img.icons8.com/?size=100&id=KSeAEidQMwj7&format=png&color=000000" id="prePayOn"></img><img src="https://img.icons8.com/?size=100&id=OfMKHlRNbM6O&format=png&color=000000" id="prePayOff">`;
     }
     let ri = ``;
 
@@ -5645,7 +5650,7 @@ app.get("/prefs/render", tokenVerify, async (req, res) => {
         <div class="miniCalendar">${hoursArray.slice(0, 6).join("")}</div>
         <div class="ocultEditor">
           <img
-            src="https://img.icons8.com/?size=100&id=89802&format=png&color=FFFFFF"
+            src="https://img.icons8.com/?size=100&id=OfMKHlRNbM6O&format=png&color=000000"
             class="prefservicesEdit"
           />
         </div>
@@ -5659,7 +5664,7 @@ app.get("/prefs/render", tokenVerify, async (req, res) => {
           ${servicesArray.slice(0, 11).join("")}
           <div class="prefservicesEditer">
             <img
-              src="https://img.icons8.com/?size=100&id=89802&format=png&color=FFFFFF"
+              src="https://img.icons8.com/?size=100&id=OfMKHlRNbM6O&format=png&color=000000"
               class="prefservicesEdit"
             />
             <div class="prefServicesText"><p>Edit</p></div>
@@ -5734,7 +5739,7 @@ app.get("/prefs/render", tokenVerify, async (req, res) => {
             </div>
     </div>
     <div class=" ofr-div">
-                <div class="txt">
+                <div class="txt-updater">
                     <h1><strong class="consoleWrite">>></strong>Edit your store <strong class="GreenCard">datas</strong> </h1>
                     <p>To update your <strong class="jsonWrite">store information</strong>, click in one field, and make your changes.<strong class="pointer">.</strong></p>
                     <button class="requestBtn">
@@ -6979,7 +6984,8 @@ app.get("/exist-bank-datas", tokenVerify, async (req, res) => {
     }
     const verifyAccount = await stripe.accounts.retrieve(verifyBank.stripe_id);
     if (verifyAccount.payouts_enabled == false) {
-      const bankDel = await BankSchema.findOneAndDelete({
+      console.log("enabled")
+      /*const bankDel = await BankSchema.findOneAndDelete({
         name: name,
         email: email,
         stripe_id: verifyBank.stripe_id,
@@ -6988,9 +6994,9 @@ app.get("/exist-bank-datas", tokenVerify, async (req, res) => {
         console.error("NO  DELETER");
         return res.status(400).json({
           redirect: "/bank/datas",
-        });
+        });*/
       }
-    }
+    
     const findActive = await BankSchema.findOne({
       name: name,
       email: email,
@@ -7310,9 +7316,26 @@ app.post("/search/stores", tokenVerify, async (req, res) => {
 });
 app.post("/pay/ass", tokenVerify, async (req, res) => {
   const { name, email } = req.user;
-  const { plan, price, log } = req.body;
-
+  const { plan, price, storeName, plansArray } = req.body;
+  const amount = Math.round(Number(price));
   try {
+    const stripeProduct = await stripe.products.create({
+      name: plan,
+      description: "The sum of the values ​​of the modules you selected",
+      metadata: {
+        storeOwner: name,
+        ownerEmail: email,
+      },
+    });
+    const stripeProductPrice = await stripe.prices.create({
+      product: stripeProduct.id,
+      unit_amount: amount,
+      currency: "brl",
+      recurring: { interval: "month" },
+    });
+    let moduler = plansArray.join(",");
+    console.log(price)
+    const applicationFeeAmount = Math.floor(price * 0.03);
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       payment_method_types: [
@@ -7320,17 +7343,7 @@ app.post("/pay/ass", tokenVerify, async (req, res) => {
       ],
       line_items: [
         {
-          price_data: {
-            currency: "brl",
-            product_data: {
-              name: plan,
-            },
-            unit_amount: price,
-            recurring: {
-              // ✅ OBRIGATÓRIO para subscription
-              interval: "month", // ou 'year', 'week', 'day'
-            },
-          },
+          price: stripeProductPrice.id,
           quantity: 1,
         },
       ],
@@ -7342,7 +7355,8 @@ app.post("/pay/ass", tokenVerify, async (req, res) => {
         planName: plan,
         userName: name,
         userEmail: email,
-        planPrice: price,
+        planPrice: String(amount),
+        modules: moduler,
       },
     });
     if (!session) {
@@ -7367,12 +7381,14 @@ app.get("/finish/pay/ass", async (req, res) => {
   try {
     const session = await stripe.checkout.sessions.retrieve(session_id);
 
-    const { planName, userName, userEmail, planPrice } = session.metadata;
+    const { planName, userName, userEmail, planPrice, modules } = session.metadata;
+    let moduloFirst = modules.split(",");
     if (session.payment_status === "paid") {
       const stripeId = session.subscription;
       const requiem = await storePlan.findOne({
         name: userName,
         email: userEmail,
+        modules: moduloFirst,
         subscriptionId: stripeId,
       });
       if (requiem) {
@@ -7384,6 +7400,7 @@ app.get("/finish/pay/ass", async (req, res) => {
       const requiemFinal = await storePlan.create({
         name: userName,
         email: userEmail,
+        modules: moduloFirst,
         subscriptionId: stripeId,
       });
       if (!requiemFinal) {
@@ -7394,7 +7411,11 @@ app.get("/finish/pay/ass", async (req, res) => {
       }
       return res.redirect("/cad/store");
     }
-  } catch (error) {}
+  } catch (error) {
+    return res.status(500).json({
+      erro: error
+    })
+  }
 });
 app.post("/prePayModify", tokenVerify, async (req, res) => {
   const { name, email } = req.user;
