@@ -92,6 +92,8 @@
           const closedDays = data.closedDays;
           const price = data.prices;
           const time = data.time;
+          const retornoSchedule = data.retornoSchedule;
+          const retornoProject = data.retornoProject;
           let priceArray = [];
           let simpleArray = [];
           let timeArray = [];
@@ -99,126 +101,130 @@
 
           body.appendChild(render(html));
 
-          const servicesDiv = document.querySelectorAll(".Service");
-          const selected = document.querySelector(".selectedIndicator");
-          const button = document.querySelector(".selectedIndicator button");
-          const services_content = document.querySelector(".services-content");
-          const counterOfSelected = document.querySelector(".counter");
+          document.querySelector("#back").addEventListener("click", () => {
+            window.location.href = `/home.html`;
+          });
           const servicesBtn = document.querySelector(".servicesBtn");
           servicesBtn.addEventListener("click", () => {
             window.location.href = "#forScrollPreguiçosos";
           });
-          document.querySelector("#back").addEventListener("click", () => {
-            window.location.href = `/home.html`;
-          });
-          servicesDiv.forEach((el, i) => {
-            el.addEventListener("click", () => {
-              el.classList.toggle("servicesSelected");
+          if (retornoSchedule) {
+            const servicesDiv = document.querySelectorAll(".Service");
+            const selected = document.querySelector(".selectedIndicator");
+            const button = document.querySelector(".selectedIndicator button");
+            const services_content =
+              document.querySelector(".services-content");
+            const counterOfSelected = document.querySelector(".counter");
 
-              if (simpleArray.includes(service[i])) {
-                const index = simpleArray.indexOf(service[i]);
-                if (index !== -1) simpleArray.splice(index, 1);
-                priceArray.pop();
-              } else {
-                simpleArray.push(service[i]);
-                priceArray.push(parseFloat(price[i], 10) * 100);
-                timeArray.push(time[i]);
-              }
+            servicesDiv.forEach((el, i) => {
+              el.addEventListener("click", () => {
+                el.classList.toggle("servicesSelected");
 
-              if (simpleArray.length !== 0) {
-                let totalPrice = priceArray.reduce((ac, av) => {
-                  return ac + av;
-                }, 0);
-                counterOfSelected.innerHTML = `Services Selected: ${
-                  simpleArray.length
-                } <br>  Total Price: R$ ${totalPrice / 100}`;
-                selected.style.opacity = 1;
-              } else {
-                selected.style.opacity = 0;
-              }
+                if (simpleArray.includes(service[i])) {
+                  const index = simpleArray.indexOf(service[i]);
+                  if (index !== -1) simpleArray.splice(index, 1);
+                  priceArray.pop();
+                } else {
+                  simpleArray.push(service[i]);
+                  priceArray.push(parseFloat(price[i], 10) * 100);
+                  timeArray.push(time[i]);
+                }
+
+                if (simpleArray.length !== 0) {
+                  let totalPrice = priceArray.reduce((ac, av) => {
+                    return ac + av;
+                  }, 0);
+                  counterOfSelected.innerHTML = `Services Selected: ${
+                    simpleArray.length
+                  } <br>  Total Price: R$ ${totalPrice / 100}`;
+                  selected.style.opacity = 1;
+                } else {
+                  selected.style.opacity = 0;
+                }
+              });
             });
-          });
-          const Plan = document.querySelectorAll(".Plan");
-          Plan.forEach((el, i) => {
-            el.addEventListener("click", async () => {
-              const plan = el.getAttribute("data-name");
-              const price = el.getAttribute("data-price");
-              const store = el.getAttribute("data-store");
+            const Plan = document.querySelectorAll(".Plan");
+            Plan.forEach((el, i) => {
+              el.addEventListener("click", async () => {
+                const plan = el.getAttribute("data-name");
+                const price = el.getAttribute("data-price");
+                const store = el.getAttribute("data-store");
+                try {
+                  const req = await fetch("/pay/plans/buy", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      plan: plan,
+                      price: parseInt(price, 10) * 100,
+                      storeName: store,
+                    }),
+                  });
+                  if (req.ok) {
+                    console.log("Aparentemente deu tudo certo");
+                    const data = await req.json();
+                    const url = data.url;
+                    window.location.href = url;
+                  } else {
+                    const data = await req.json();
+                    console.error(data);
+                  }
+                } catch (error) {
+                  console.log("Deu ruim");
+                }
+              });
+            });
+
+            button.addEventListener("click", async () => {
               try {
-                const req = await fetch("/pay/plans/buy", {
+                const fetcher = await fetch("/render/days", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
-                    plan: plan,
-                    price: parseInt(price, 10) * 100,
-                    storeName: store,
+                    storeName: name,
                   }),
                 });
-                if (req.ok) {
-                  console.log("Aparentemente deu tudo certo");
-                  const data = await req.json();
-                  const url = data.url;
-                  window.location.href = url;
-                } else {
-                  const data = await req.json();
-                  console.error(data);
-                }
-              } catch (error) {
-                console.log("Deu ruim");
-              }
-            });
-          });
-          button.addEventListener("click", async () => {
-            try {
-              const fetcher = await fetch("/render/days", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  storeName: name,
-                }),
-              });
-              
-              if (!fetcher.ok) return;
 
-              const data = await fetcher.json();
-              const calendar = data.calendario;
-              const data18Mais = data.datas_proibidas;
-              const oldCalendar = document.querySelector(".calendar");
-              if (oldCalendar) oldCalendar.remove();
-              const div = document.createElement("div");
-              div.classList.add("daySistem");
-              servicesDiv.forEach((el) => {
-                el.style.opacity = "0";
+                if (!fetcher.ok) return;
+
+                const data = await fetcher.json();
+                const calendar = data.calendario;
+                const data18Mais = data.datas_proibidas;
+                const oldCalendar = document.querySelector(".calendar");
+                if (oldCalendar) oldCalendar.remove();
+                const div = document.createElement("div");
+                div.classList.add("daySistem");
+                servicesDiv.forEach((el) => {
+                  el.style.opacity = "0";
+                  setTimeout(() => {
+                    el.remove();
+                  }, 500);
+                });
+                services_content.appendChild(div);
+                const daySistem = document.querySelector(".daySistem");
+                daySistem.style.opacity = "0";
+                selected.style.opacity = "0";
+
                 setTimeout(() => {
-                  el.remove();
+                  daySistem.style.display = "none";
+                  selected.style.display = "none";
                 }, 500);
-              });
-              services_content.appendChild(div);
-              const daySistem = document.querySelector(".daySistem");
-              daySistem.style.opacity = "0";
-              selected.style.opacity = "0";
 
-              setTimeout(() => {
-                daySistem.style.display = "none";
-                selected.style.display = "none";
-              }, 500);
+                let codeArray = [];
+                const closedDaysArray =
+                  typeof closedDays === "string"
+                    ? closedDays.split(",").map((d) => d.trim())
+                    : closedDays;
 
-              let codeArray = [];
-              const closedDaysArray =
-                typeof closedDays === "string"
-                  ? closedDays.split(",").map((d) => d.trim())
-                  : closedDays;
-
-              for (let i = 0; i < calendar.length; i++) {
-                const dia = calendar[i].dia;
-                const mes = calendar[i].mes;
-                let query = `${dia}/${mes}`;
-                const nomeDia = calendar[i].nomeDia;
-                if (
-                  !closedDaysArray.includes(nomeDia) &&
-                  !data18Mais.includes(query)
-                ) {
-                  let code = `
+                for (let i = 0; i < calendar.length; i++) {
+                  const dia = calendar[i].dia;
+                  const mes = calendar[i].mes;
+                  let query = `${dia}/${mes}`;
+                  const nomeDia = calendar[i].nomeDia;
+                  if (
+                    !closedDaysArray.includes(nomeDia) &&
+                    !data18Mais.includes(query)
+                  ) {
+                    let code = `
                     <div class="day">
                       <div class="DavidJoneDay"
                            data-dia="${dia}"
@@ -226,11 +232,11 @@
                         ${dia}/${mes}
                       </div>
                     </div>`;
-                  codeArray.push(code);
+                    codeArray.push(code);
+                  }
                 }
-              }
 
-              const codeHtml = `
+                const codeHtml = `
                 <section class="calendar">
                   <div class="txtCalendar">
                     Now, select a
@@ -253,180 +259,279 @@
                 </section>
                 <button class="nxtBtn"> Next <strong class="consoleWrite"> >></strong></button>`;
 
-              services_content.appendChild(render(codeHtml));
-                window.location.href = '#toThing'
-              let currentP = 0;
-              const backer = document.querySelector(".backer");
-              const scroll = document.querySelector(".scroll");
-              const nexter = document.querySelector(".nexter");
-              const david = document.querySelectorAll(".DavidJoneDay");
+                services_content.appendChild(render(codeHtml));
+                window.location.href = "#toThing";
+                let currentP = 0;
+                const backer = document.querySelector(".backer");
+                const scroll = document.querySelector(".scroll");
+                const nexter = document.querySelector(".nexter");
+                const david = document.querySelectorAll(".DavidJoneDay");
 
-              let arrayD = [];
+                let arrayD = [];
 
-              backer.addEventListener("click", () => {
-                if (!window.matchMedia("(orientation: portrait)").matches){
-                  currentP += 10;
-                }else{
-                  currentP += 25
-                }
-                if (!window.matchMedia("(orientation: portrait)").matches) {
-                  if (currentP > 50) currentP = 50; // ❌ ERA < AGORA É >
-                  scroll.style.transform = `translateX(${currentP}vw)`;
-                } else {
-                  if (currentP > 250) currentP = 250; // ❌ ERA < AGORA É >
-                  scroll.style.transform = `translateX(${currentP}vw)`;
-                }
-              });
-
-              nexter.addEventListener("click", () => {
-                if (!window.matchMedia("(orientation: portrait)").matches){
-                  currentP -= 10;
-                }else{
-                  currentP -= 25
-                }
-                if (!window.matchMedia("(orientation: portrait)").matches) {
-                  if (currentP < -50) currentP = -50;
-                  scroll.style.transform = `translateX(${currentP}vw)`;
-                } else {
-                  if (currentP < -250) currentP = -250; // ❌ ERA 50 AGORA É -150
-                  scroll.style.transform = `translateX(${currentP}vw)`;
-                }
-              });
-              const nextBtn = document.querySelector(".nxtBtn");
-              david.forEach((el) => {
-                el.addEventListener("click", () => {
-                  david.forEach((d) => d.classList.remove("davidISelect"));
-                  arrayD.splice(0);
-
-                  const dia = el.getAttribute("data-dia");
-                  const mes = el.getAttribute("data-mes");
-
-                  el.classList.add("davidISelect");
-                  arrayD.push(`${dia}/${mes}`);
-
-                  console.log(arrayD);
-                  nextBtn.style.opacity = "1";
+                backer.addEventListener("click", () => {
+                  if (!window.matchMedia("(orientation: portrait)").matches) {
+                    currentP += 10;
+                  } else {
+                    currentP += 25;
+                  }
+                  if (!window.matchMedia("(orientation: portrait)").matches) {
+                    if (currentP > 50) currentP = 50; // ❌ ERA < AGORA É >
+                    scroll.style.transform = `translateX(${currentP}vw)`;
+                  } else {
+                    if (currentP > 250) currentP = 250; // ❌ ERA < AGORA É >
+                    scroll.style.transform = `translateX(${currentP}vw)`;
+                  }
                 });
-              });
-              nextBtn.addEventListener("click", async () => {
-                const req = await fetch("/api/selected/fun", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    services: simpleArray,
-                    storeName: name,
-                  }),
+
+                nexter.addEventListener("click", () => {
+                  if (!window.matchMedia("(orientation: portrait)").matches) {
+                    currentP -= 10;
+                  } else {
+                    currentP -= 25;
+                  }
+                  if (!window.matchMedia("(orientation: portrait)").matches) {
+                    if (currentP < -50) currentP = -50;
+                    scroll.style.transform = `translateX(${currentP}vw)`;
+                  } else {
+                    if (currentP < -250) currentP = -250; // ❌ ERA 50 AGORA É -150
+                    scroll.style.transform = `translateX(${currentP}vw)`;
+                  }
                 });
-                if (req.ok) {
-                  const calendar = document.querySelector(".calendar");
-                  calendar.style.opacity = "0";
-                  nextBtn.style.opacity = "0";
-                  setTimeout(() => {
-                    nextBtn.style.display = "none";
-                    calendar.remove();
-                  }, 500);
-                  const data = await req.json();
-                  const codeHtml = data.code;
+                const nextBtn = document.querySelector(".nxtBtn");
+                david.forEach((el) => {
+                  el.addEventListener("click", () => {
+                    david.forEach((d) => d.classList.remove("davidISelect"));
+                    arrayD.splice(0);
 
-                  services_content.appendChild(render(codeHtml));
-                  window.location.href = '#toThing'
-                  const fun = document.querySelectorAll(".functionaryBaseDiv");
-                  let arrayF = [];
-                  const indicatorA = document.querySelector(
-                    ".selectedIndicatorA",
-                  );
-                  fun.forEach((el, i) => {
-                    el.addEventListener("click", () => {
-                      fun.forEach((f) => {
-                        f.classList.remove("clientSelect");
-                      });
-                      arrayF.splice(0);
-                      const nameOf = el.getAttribute("name-of");
+                    const dia = el.getAttribute("data-dia");
+                    const mes = el.getAttribute("data-mes");
 
-                      el.classList.add("clientSelect");
-                      arrayF.push(`${nameOf}`);
+                    el.classList.add("davidISelect");
+                    arrayD.push(`${dia}/${mes}`);
 
-                      console.log(arrayF);
-                      indicatorA.style.opacity = "1";
-                    });
+                    console.log(arrayD);
+                    nextBtn.style.opacity = "1";
                   });
-                  indicatorA.addEventListener("click", async () => {
-                    const req = await fetch("/api/selected/hours", {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                      },
-                      body: JSON.stringify({
-                        storeName: name,
-                        functionary: arrayF.join(""),
-                        day: arrayD.join(""),
-                      }),
+                });
+                nextBtn.addEventListener("click", async () => {
+                  const req = await fetch("/api/selected/fun", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      services: simpleArray,
+                      storeName: name,
+                    }),
+                  });
+                  if (req.ok) {
+                    const calendar = document.querySelector(".calendar");
+                    calendar.style.opacity = "0";
+                    nextBtn.style.opacity = "0";
+                    setTimeout(() => {
+                      nextBtn.style.display = "none";
+                      calendar.remove();
+                    }, 500);
+                    const data = await req.json();
+                    const codeHtml = data.code;
+
+                    services_content.appendChild(render(codeHtml));
+                    window.location.href = "#toThing";
+                    const fun = document.querySelectorAll(
+                      ".functionaryBaseDiv",
+                    );
+                    let arrayF = [];
+                    const indicatorA = document.querySelector(
+                      ".selectedIndicatorA",
+                    );
+                    fun.forEach((el, i) => {
+                      el.addEventListener("click", () => {
+                        fun.forEach((f) => {
+                          f.classList.remove("clientSelect");
+                        });
+                        arrayF.splice(0);
+                        const nameOf = el.getAttribute("name-of");
+
+                        el.classList.add("clientSelect");
+                        arrayF.push(`${nameOf}`);
+
+                        console.log(arrayF);
+                        indicatorA.style.opacity = "1";
+                      });
                     });
-                    if (req.ok) {
-                      const data = await req.json();
-                      const htmlPager = data.render;
-                      const hoursSistem =
-                        document.querySelector(".hoursSistem");
-                      indicatorA.style.opacity = "0";
-                      hoursSistem.style.opacity = "0";
-                      setTimeout(() => {
-                        indicatorA.style.display = "none";
-                        hoursSistem.remove();
-                      }, 500);
-                      services_content.appendChild(render(htmlPager));
-                      window.location.href = '#toThing'
-                      const ourHours = document.querySelectorAll(".ourhours");
-                      const indicatorB = document.querySelector(
-                        ".selectedIndicatorB",
-                      );
-                      let arrayO = [];
-                      ourHours.forEach((el, i) => {
-                        el.addEventListener("click", () => {
-                          ourHours.forEach((o) =>
-                            o.classList.remove("hourSelect"),
+                    indicatorA.addEventListener("click", async () => {
+                      const req = await fetch("/api/selected/hours", {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                          storeName: name,
+                          functionary: arrayF.join(""),
+                          day: arrayD.join(""),
+                        }),
+                      });
+                      if (req.ok) {
+                        const data = await req.json();
+                        const htmlPager = data.render;
+                        const hoursSistem =
+                          document.querySelector(".hoursSistem");
+                        indicatorA.style.opacity = "0";
+                        hoursSistem.style.opacity = "0";
+                        setTimeout(() => {
+                          indicatorA.style.display = "none";
+                          hoursSistem.remove();
+                        }, 500);
+                        services_content.appendChild(render(htmlPager));
+                        window.location.href = "#toThing";
+                        const ourHours = document.querySelectorAll(".ourhours");
+                        const indicatorB = document.querySelector(
+                          ".selectedIndicatorB",
+                        );
+                        let arrayO = [];
+                        ourHours.forEach((el, i) => {
+                          el.addEventListener("click", () => {
+                            ourHours.forEach((o) =>
+                              o.classList.remove("hourSelect"),
+                            );
+
+                            arrayO.splice(0);
+                            const dataHour = el.getAttribute("data-hour");
+
+                            el.classList.add("hourSelect");
+                            arrayO.push(`${dataHour}`);
+                            indicatorB.style.opacity = "1";
+                            console.log(arrayO);
+                          });
+                        });
+                        indicatorB.addEventListener("click", async () => {
+                          let totalPrice = priceArray.reduce((ac, av) => {
+                            return ac + av;
+                          }, 0);
+                          let totalTimer = totalTime(
+                            timeArray,
+                            arrayO.join(""),
                           );
-
-                          arrayO.splice(0);
-                          const dataHour = el.getAttribute("data-hour");
-
-                          el.classList.add("hourSelect");
-                          arrayO.push(`${dataHour}`);
-                          indicatorB.style.opacity = "1";
-                          console.log(arrayO);
+                          const req = await fetch("/schedule", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              choiceFunctionary: arrayF,
+                              choiceHour: arrayO,
+                              choiceDay: arrayD,
+                              services: simpleArray,
+                              storeName: name,
+                              price: totalPrice,
+                              time: totalTimer,
+                            }),
+                          });
+                          if (req.ok) {
+                            const data = await req.json();
+                            const urlForRedirect = data.redirect;
+                            window.location.href = urlForRedirect;
+                          }
                         });
-                      });
-                      indicatorB.addEventListener("click", async () => {
-                        let totalPrice = priceArray.reduce((ac, av) => {
-                          return ac + av;
-                        }, 0);
-                        let totalTimer = totalTime(timeArray, arrayO.join(""));
-                        const req = await fetch("/schedule", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            choiceFunctionary: arrayF,
-                            choiceHour: arrayO,
-                            choiceDay: arrayD,
-                            services: simpleArray,
-                            storeName: name,
-                            price: totalPrice,
-                            time: totalTimer,
-                          }),
-                        });
-                        if (req.ok) {
-                          const data = await req.json();
-                          const urlForRedirect = data.redirect;
-                          window.location.href = urlForRedirect;
-                        }
-                      });
-                    }
-                  });
+                      }
+                    });
+                  }
+                });
+              } catch (error) {
+                console.error(error);
+              }
+            });
+          }
+          if (retornoProject) {
+            const workboxes = document.querySelectorAll(
+              ".dawn-project-categorie-box",
+            );
+            let selected_box = [];
+            const submit_button = document.querySelector(".dawn-project-description-button");
+            const textarea = document.querySelector("#project-description");
+            let project_description = "";
+            const imager = document.querySelector(".button-de-arquivo");
+            const fileContent = document.querySelector("#filezinho");
+            const fileInput = document.querySelector("#filezinho");
+            let selectedFile = null;
+            textarea.addEventListener("input", () => {
+              project_description = textarea.value;
+            });
+            submit_button.addEventListener("click", async (e) => {
+              e.preventDefault();
+              
+              
+              if (project_description != "" && selected_box.length != 0){
+                const formData = new FormData();
+              formData.append("description", project_description);
+              formData.append("projectType", selected_box.join(""))
+              formData.append("storeName", name)
+              if (selectedFile) formData.append("file", selectedFile)
+                const projectStarter = await fetch("/project/starter", {
+                  method: "POST",
+                  body: formData
+                })
+                if (projectStarter.ok){
+                  window.location.href = `/project/app`
                 }
+              }
+            })
+            workboxes.forEach((el) => {
+              el.addEventListener("click", () => {
+                workboxes.forEach((w) =>
+                  w.classList.remove("selected-dawn-box"),
+                );
+
+                selected_box.splice(0);
+
+                el.classList.add("selected-dawn-box");
+                selected_box.push(el.id);
+                console.log(selected_box);
               });
-            } catch (error) {
-              console.error(error);
+            });
+            imager.addEventListener("dragover", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            });
+            imager.addEventListener("drop", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const files = e.dataTransfer.files;
+              if (files.length > 0) {
+                handleFiles(files[0]);
+              }
+            });
+            fileInput.addEventListener("change", (e) => {
+              if (e.target.files.length > 0) {
+                handleFiles(e.target.files[0]);
+              }
+            });
+
+            function handleDrop(e) {
+              const dt = e.dataTransfer;
+              const files = dt.files;
+              if (files.length > 0) {
+                handleFiles(files[0]);
+              }
             }
-          });
+            function handleFiles(files) {
+              selectedFile = files;
+              console.log(selectedFile);
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                imager.innerHTML = `<label>${selectedFile.name}</label>
+            <input
+              type="file"
+              name="filezinho"
+              id="filezinho"
+              accept="image/*"
+            />`;
+                imager.style.backgroundColor = "#262526";
+                const newInput = imager.querySelector("#filezinho");
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(selectedFile);
+                newInput.files = dataTransfer.files;
+              };
+              reader.readAsDataURL(files);
+            }
+          }
         } catch (err) {
           console.error(err);
         }

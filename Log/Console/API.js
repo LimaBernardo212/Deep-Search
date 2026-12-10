@@ -35,7 +35,14 @@ import cron from "node-cron"; // ✅ CORRETO
 import favorite from "./favorite.js";
 import storePlan from "./storePlan.js";
 import obsolence from "./obsolence.js";
-import ads from "./whilewhale.js";
+import project from "./projectStarterSchema.js";
+import {execFile} from "child_process"
+import { promisify } from "util";
+import { fileTypeFromFile } from "file-type";
+import ffmpegPath from "ffmpeg-static";
+import projectDatas from "./projectStarterSchema.js";
+import { createReadStream } from "fs";
+
 dotenv.config();
 
 const app = express();
@@ -49,27 +56,18 @@ const stripe = new Stripe(process.env.SECRET_STRIPE_KEY);
 const emailToken = process.env.EMAILTOKEN;
 const UPLOADS_ROOT = path.resolve("uploads");
 const SERVICES_UPLOADS_DIR = path.join(UPLOADS_ROOT, "services");
+const PROJECT_ARCHIVE_UPLOAD_ROOT = path.join(UPLOADS_ROOT, "project_archive")
 const STORES_UPLOADS_DIR = path.join(UPLOADS_ROOT, "stores");
-
+const run = promisify(execFile)
+const IMAGE_EXTS = ["jpg", "png", "webp", "gif", "avif", "heic", "heif", "tif"];
+const VIDEO_EXTS = ["mp4", "mov", "webm", "mkv", "avi"];
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("./public"));
 app.use(cookieParser());
 app.use("/uploads", express.static(UPLOADS_ROOT));
 
-app.use((err, req, res, next) => {
-  if (err instanceof multer.MulterError) {
-    return res
-      .status(400)
-      .json({ message: "Erro de upload", error: err.message });
-  }
-  if (err) {
-    return res
-      .status(400)
-      .json({ message: "Erro na requisição", error: err.message });
-  }
-  return next();
-});
+
 
 // ✅ CORRIGIDO: Transporter com SSL configurado
 // var transport = nodemailer.createTransport({
@@ -88,13 +86,59 @@ app.use((err, req, res, next) => {
 //     console.log("✅ Servidor de email pronto para enviar mensagens");
 //   }
 // });
+export async function compressUpload(file) {
+  const detected = await fileTypeFromFile(file.path); // lê o conteúdo, não a extensão
+  const ext = detected?.ext;
 
+  if (IMAGE_EXTS.includes(ext)) return compressImage(file.path);
+  if (VIDEO_EXTS.includes(ext)) return compressVideo(file.path);
+
+  // outros tipos: devolve o original sem mexer
+  return { path: file.path, mime: file.mimetype, sizeBytes: file.size, compressed: false };
+}
+async function compressImage(inputPath) {
+  const { buffer, sizeBytes } = await processImageToWebp(await fs.readFile(inputPath));
+  const outPath = path.join(
+    path.dirname(inputPath),
+    `${path.parse(inputPath).name}_compressed.webp`,
+  );
+  await fs.writeFile(outPath, buffer);
+  return { path: outPath, mime: "image/webp", sizeBytes, compressed: true };
+}
+
+async function compressVideo(inputPath) {
+  const outPath = path.join(
+    path.dirname(inputPath),
+    `${path.parse(inputPath).name}_compressed.mp4`,
+  );
+
+  await run(
+    ffmpegPath,
+    [
+      "-y",
+      "-i", inputPath,
+      "-map_metadata", "-1", // remove GPS e outros metadados
+      "-vf", "scale='min(1280,iw)':-2", // no máximo 1280px de largura, sem aumentar
+      "-c:v", "libx264",
+      "-crf", "28",
+      "-preset", "veryfast",
+      "-c:a", "aac",
+      "-b:a", "96k",
+      "-movflags", "+faststart",
+      outPath,
+    ],
+    { timeout: 15 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 },
+  );
+
+  const { size } = await fs.stat(outPath);
+  return { path: outPath, mime: "video/mp4", sizeBytes: size, compressed: true };
+}
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 15 * 1024 * 1024, // 15MB por arquivo
+    fileSize: 200 * 1024 * 1024, // 200MB por arquivo,
   },
-  fileFilter: (req, file, cb) => {
+  /*fileFilter: (req, file, cb) => {
     const okTypes = [
       "image/jpeg",
       "image/png",
@@ -110,6 +154,14 @@ const upload = multer({
     return cb(
       new Error("Tipo de arquivo inválido. Apenas imagens são permitidas."),
     );
+  },*/
+});
+const uploadProject = multer({
+  storage: multer.diskStorage({
+    destination: PROJECT_ARCHIVE_UPLOAD_ROOT,
+  }),
+  limits: {
+    fileSize: 200 * 1024 * 1024,
   },
 });
 
@@ -429,6 +481,7 @@ async function verificarAssinaturasExpiradas() {
     console.error(error);
   }
 }
+
 // ========================================
 // SUAS ROTAS DE LOGIN (permanecem iguais)
 // ========================================
@@ -437,6 +490,29 @@ cron.schedule("0 * * * *", async () => {
   await verificarAssinaturasExpiradas();
 });
 
+async function hashArquivo(caminho) {
+  const hash = crypto.createHash("sha256");
+  for await (const chunk of createReadStream(caminho)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+async function saveProjectFile(arquivoProcessado, nomeOriginal) {
+  await fs.mkdir(PROJECT_ARCHIVE_UPLOAD_ROOT, { recursive: true });
+
+  const ext = path.extname(nomeOriginal).toLowerCase();
+  const fileName = `${crypto.randomUUID()}${ext}`;
+  const destino = path.join(PROJECT_ARCHIVE_UPLOAD_ROOT, fileName);
+
+  // rename só move, não copia; temp e destino estão no mesmo disco
+  await fs.rename(arquivoProcessado.path, destino);
+
+  return {
+    fileName,
+    nome: Buffer.from(nomeOriginal, "latin1").toString("utf8"),
+    mime: arquivoProcessado.mime,
+    sizeBytes: arquivoProcessado.sizeBytes,
+  };
+}
 app.post("/api/login", async (req, res) => {
   try {
     const { name, email, password, redirect } = req.body;
@@ -659,12 +735,14 @@ app.post("/forgot-password", async (req, res) => {
     if (!registerCode) {
       return res.status(500).json({ error: "Error in cad. the code" });
     }
-    console.log(codet)
+    console.log(codet);
     //await enviarEmailRecuperacao(request_email, codet);
     res.redirect("forgot.html");
   } catch (error) {
-    console.error(error)
-    return res.status(500).json({ mensage: "Error in the route :<", error: error });
+    console.error(error);
+    return res
+      .status(500)
+      .json({ mensage: "Error in the route :<", error: error });
   }
 });
 app.post("/sending-password", async (req, res) => {
@@ -761,8 +839,10 @@ app.post("/return/data", tokenVerify, async (req, res) => {
       const store = sortedStores[i];
       const isFav = favMap.has(store.storeName);
       let order = ``;
-      let nahAct = "https://img.icons8.com/?size=100&id=KS3ARUzPXuOj&format=png&color=000000"
-      let Act = "https://img.icons8.com/?size=100&id=YrqQaTEULfVl&format=png&color=000000"
+      let nahAct =
+        "https://img.icons8.com/?size=100&id=KS3ARUzPXuOj&format=png&color=000000";
+      let Act =
+        "https://img.icons8.com/?size=100&id=YrqQaTEULfVl&format=png&color=000000";
       if (isFav) {
         order = `<img src="${Act}" alt="" id="starOff">
            <img src="${nahAct}" alt="" id="starOn">`;
@@ -3132,6 +3212,8 @@ app.get(`/store/:storeName`, async (req, res) => {
   }
 });
 app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
+  let retornoSchedule = false;
+  let retornoProject = false;
   const { name, email } = req.user;
   const storeName = req.params.storeName;
   console.log(storeName);
@@ -3148,31 +3230,51 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
     const servicesData = await ServicesCad.find({
       storeName: realStoreName,
     }).lean();
+    const moduleSearcher = await storePlan.findOne({
+      name: storeData.name,
+      email: storeData.email,
+    });
+    if (!moduleSearcher) {
+      return res.status(404).json({
+        error: "Module not finded",
+      });
+    }
     const plansData = await plansSchema
       .findOne({
         storeName: realStoreName,
       })
       .lean();
-    console.log(plansData);
-    if (!servicesData || servicesData.length == 0) {
-      return res.status(404).json({ error: "Services not found" });
-    }
+    const module = moduleSearcher.modules;
     let htmlArray = [];
-    let plansArray = [];
-    let priceArray = [];
-    let count = 0;
+    const timeArr = [];
     const serviceName = servicesData.map((doc) => doc.serviceName).flat();
     const imgPath = storeData.storeImagePath;
-    const timeArr = [];
-    for (let i = 0; i < servicesData.length; i++) {
-      const servicesDoc = servicesData[i];
-      const names = servicesDoc.serviceName;
-      const desc = servicesDoc.serviceDesc;
-      const prices = servicesDoc.servicePrice;
-      const imgPath2 = servicesDoc.serviceImagePath;
-      const time = servicesDoc.servicesTime;
-      for (let j = 0; j < names.length; j++) {
-        let structure = `
+    let priceArray = [];
+    console.log(plansData);
+    for (let i = 0; i < module.length; i++) {
+      const el = module[i];
+
+      let count = 0;
+      
+      if (el == "Schedule Module") {
+        retornoSchedule = true
+        let bruhArr = []
+        
+        for (let i = 0; i < servicesData.length; i++) {
+          
+          const servicesDoc = servicesData[i];
+          const names = servicesDoc.serviceName;
+          const desc = servicesDoc.serviceDesc;
+          const prices = servicesDoc.servicePrice;
+          const imgPath2 = servicesDoc.serviceImagePath;
+          const time = servicesDoc.servicesTime;
+          
+          if (!servicesData || servicesData.length == 0) {
+            return res.status(404).json({ error: "Services not found" });
+          }
+          
+          for (let j = 0; j < names.length; j++) {
+            let structureS = `
                 <div class="Service">
                 
             <div class="imageService"><img src="${imgPath2[j]}" alt=""></div>
@@ -3187,12 +3289,67 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
               </button>
                    </div>
         </div>`;
-        count++;
-        priceArray.push(prices[j]);
-        timeArr.push(time[j]);
-        htmlArray.push(structure);
+        
+            count++;
+            priceArray.push(prices[j]);
+            timeArr.push(time[j]);
+            bruhArr.push(structureS);
+          }
+        }
+        let bruhjoined = bruhArr.join("")
+        let strutucture = ``;
+        if(module[0] == "Schedule Module"){
+
+           strutucture = `<div class="BlackTogreen"></div><section class="services-content" id="forScrollPreguiçosos" style="background-image:linear-gradient(to top, transparent, #0423269b);">
+        ${bruhjoined}
+        </section>`
+        }else{
+          strutucture = `<div class="BlackTogreen"></div><section class="services-content" id="forScrollPreguiçosos" style="background-image:linear-gradient(to bottom, transparent), #0423269b); margin-bottom:0;">
+        ${bruhjoined}
+        </section>`
+        }
+        
+        htmlArray.push(strutucture)
+      }
+      if (el == "Project Module") {
+        retornoProject = true
+        let structure = `
+        <div class="greenToBlack"></div>
+        
+        <div class="dawn-project"> 
+        <div class="dawn-project-categories"><h2 class="SubTitle">Select the project <strong class="GreenCard">categorie</strong><strong class="pointer">.</strong></h2>
+        <div class="dawn-project-categorie-box" id="editor">
+           <img src="https://img.icons8.com/?size=100&id=XVH0nWgvREd5&format=png&color=000000"><span class="dawn-project-categories-span">Editing work</span>
+        </div>
+        <div class="dawn-project-categorie-box" id="software">
+           <img src="https://img.icons8.com/?size=100&id=ZP9OrGvt3Y74&format=png&color=000000"><span class="dawn-project-categories-span">Software creation</span>
+        </div>
+        <div class="dawn-project-categorie-box" id="ads">
+           <img src="https://img.icons8.com/?size=100&id=1kiLR0FLp59z&format=png&color=000000"><span class="dawn-project-categories-span">Paid traffic management</span>
+        </div>
+       <div class="dawn-project-categorie-box" id="training">
+           <img src="https://img.icons8.com/?size=100&id=S9XHvhz4Fz4d&format=png&color=000000"><span class="dawn-project-categories-span">Training sessions or lectures</span>
+        </div>
+        <div class="dawn-project-categorie-box" id="others">
+           <img src="https://img.icons8.com/?size=100&id=dZLOhGn3OGtA&format=png&color=000000"><span class="dawn-project-categories-span">Other categorie</span>
+        </div>
+        </div>
+        <div class="dawn-project-description"> 
+         <form class="dawn-project-description-form" enctype="multipart/form-data">
+         <textarea name="project-description" id="project-description" placeholder="Describe here how you would like your project to be for the store that will offer the service"></textarea>
+         <div class="flexyra">
+           <div class="button-de-arquivo"><label for="filezinho">Select an attachment file</label><input type="file" name="filezinho" id="filezinho"></div>
+           <button class="dawn-project-description-button"> Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button>
+         </div>
+         </form>
+      
+      
+          </div>
+        </div>`;
+        htmlArray.push(structure)
       }
     }
+    let plansArray = [];
     if (plansData) {
       const name = plansData.planOriginalName;
       const desc = plansData.planDescription;
@@ -3238,7 +3395,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
       </div>
     </section>`;
     }
-    let returnS = servicesReturner + "</section>";
+    let returnS = servicesReturner + "";
     let htmlBasePageModel3 = `<header class="nb">
         <button class="nButton" id="back">
             <img src="https://img.icons8.com/?size=100&id=81iygwWJnoDA&format=png&color=000000" alt="">
@@ -3270,13 +3427,13 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
                 storeData.closedDays
               }</div></div>
               </div>
-              <button class="servicesBtn"  id="toThing">Schedule Now</button>
+              <button class="servicesBtn"  id="toThing">Start Now</button>
             </div>
           </div>
           
       </section>
       <!--SOMOS DIFERENTES DIVS-->
-      <section class="services-content" id="forScrollPreguiçosos">
+      
       ${returnS}
       <div class="selectedIndicator"><span class="counter">Selected services: </span><button>Next<strong class="consoleWrite"> >></strong></button></div>
     </section>
@@ -3312,6 +3469,8 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
       closedDays: storeData.closedDays,
       returner: returnS,
       prices: priceArray,
+      retornoSchedule: retornoSchedule,
+      retornoProject: retornoProject,
       time: timeArr,
     });
   } catch (error) {
@@ -3539,11 +3698,7 @@ app.post("/plans/register/bank", tokenVerify, async (req, res) => {
     branch_code,
     account_number,
   });
-  console.log(holder_name,
-    holder_type,
-    bank_code,
-    branch_code,
-    account_number,)
+  console.log(holder_name, holder_type, bank_code, branch_code, account_number);
   try {
     const account = await stripe.accounts.create({
       type: "express",
@@ -3851,7 +4006,7 @@ app.post("/pay/schedule", tokenVerify, async (req, res) => {
       storeName: findSchema.storeName,
     });
     if (!findStore) {
-      console.log("n possui loja")
+      console.log("n possui loja");
       return res.status(400).json({
         error: "Loja não ENCONTRADA",
       });
@@ -3863,7 +4018,7 @@ app.post("/pay/schedule", tokenVerify, async (req, res) => {
     });
 
     if (!bankData) {
-      console.log('n possui banco')
+      console.log("n possui banco");
       return res.status(400).json({
         error: "Loja não possui dados bancários",
       });
@@ -3968,7 +4123,7 @@ app.get("/schedule/success", async (req, res) => {
       if (!findOne) {
         return res.status(404).json({ error: "n encontrado" });
       }
-      let valorTotal = findOne.totalCash + find.totalPrice
+      let valorTotal = findOne.totalCash + find.totalPrice;
       const updt = await store_data_schema.findOneAndUpdate(
         {
           storeName: find.storeName,
@@ -4499,11 +4654,11 @@ app.get("/render/stores/plan", tokenVerify, async (req, res) => {
       </div>`;
           htmlArray.push(html);
           havePlan = true;
-          console.log(plan[j])
+          console.log(plan[j]);
           const findUser = await userPlansSchema.find({
-            planName: plan[j]
+            planName: plan[j],
           });
-          console.log(findUser)
+          console.log(findUser);
           if (findUser) {
             for (let k = 0; k < findUser.length; k++) {
               const nameC = findUser[k].name;
@@ -4581,20 +4736,19 @@ app.post("/delete/plan", tokenVerify, async (req, res) => {
       limit: 100,
     });
 
-    const priceIds = prices.data.map(price => price.id)
+    const priceIds = prices.data.map((price) => price.id);
 
     for (const priceId of priceIds) {
       const subscriptions = await stripe.subscriptions.list({
         price: priceId,
-        status: 'active',
+        status: "active",
         limit: 100,
-      })
-      for (const subscription of subscriptions.data){
+      });
+      for (const subscription of subscriptions.data) {
         await stripe.subscriptions.cancel(subscription.id);
         console.log(`Assinatura ${subscription.id} cancelada`);
       }
     }
-
 
     for (const price of prices.data) {
       if (price.active) {
@@ -4603,17 +4757,21 @@ app.post("/delete/plan", tokenVerify, async (req, res) => {
         });
       }
     }
-    console.log('planName:'+  findStripeId.planName[index] +
-      'planPrice: ' + findStripeId.planPrice[index])
+    console.log(
+      "planName:" +
+        findStripeId.planName[index] +
+        "planPrice: " +
+        findStripeId.planPrice[index],
+    );
     const deleteUserPlans = await userPlansSchema.deleteMany({
       planName: findStripeId.planName[index],
-      planPrice: findStripeId.planPrice[index]
-    })
-    if (deleteUserPlans.deletedCount === 0){
-      console.log("DELETE USER PLANS")
+      planPrice: findStripeId.planPrice[index],
+    });
+    if (deleteUserPlans.deletedCount === 0) {
+      console.log("DELETE USER PLANS");
       return res.status(400).json({
-        error: "DELETEUSERPLANS"
-      })
+        error: "DELETEUSERPLANS",
+      });
     }
     //const deleteProduct = await stripe.products.del(stripeId);
     findStripeId.planName.splice(index, 1);
@@ -5024,7 +5182,7 @@ app.get("/today-schedules", tokenVerify, async (req, res) => {
       let emailC = ordenadosAgendamentos[i].email;
       let value = ordenadosAgendamentos[i].totalPrice / 100;
       let services = ordenadosAgendamentos[i].services;
-      let finishHour = ordenadosAgendamentos[i].finishHour
+      let finishHour = ordenadosAgendamentos[i].finishHour;
       let cS = [];
       for (let j = 0; j < services.length; j++) {
         let serviceName = services[j];
@@ -6984,7 +7142,7 @@ app.get("/exist-bank-datas", tokenVerify, async (req, res) => {
     }
     const verifyAccount = await stripe.accounts.retrieve(verifyBank.stripe_id);
     if (verifyAccount.payouts_enabled == false) {
-      console.log("enabled")
+      console.log("enabled");
       /*const bankDel = await BankSchema.findOneAndDelete({
         name: name,
         email: email,
@@ -6995,8 +7153,8 @@ app.get("/exist-bank-datas", tokenVerify, async (req, res) => {
         return res.status(400).json({
           redirect: "/bank/datas",
         });*/
-      }
-    
+    }
+
     const findActive = await BankSchema.findOne({
       name: name,
       email: email,
@@ -7179,8 +7337,9 @@ app.post("/search/stores", tokenVerify, async (req, res) => {
     }).lean();
     let arr = [];
     if (store.length === 0) {
-      console.log(value)
-      return res.status(200).json({html:`<div class="notAllowed">
+      console.log(value);
+      return res.status(200).json({
+        html: `<div class="notAllowed">
   <div class="call-action">
     <h1 class="call-h1">
       No <strong class="GreenCard">stores</strong> found<strong class="pointer">.</strong>
@@ -7190,30 +7349,30 @@ app.post("/search/stores", tokenVerify, async (req, res) => {
 
   
   </div>
-</div>`})
-      
-    }else{
+</div>`,
+      });
+    } else {
       for (let i = 0; i < store.length; i++) {
-      const verifyFav = await favorite.findOne({
-        name: name,
-        email: email,
-        storeName: store[i].storeName,
-      });
-      let isFav = false;
-      let order = ``;
-      if (verifyFav) {
-        order = `<img src="https://img.icons8.com/?size=100&id=84925&format=png&color=F4D03F" alt="" id="starOff">
+        const verifyFav = await favorite.findOne({
+          name: name,
+          email: email,
+          storeName: store[i].storeName,
+        });
+        let isFav = false;
+        let order = ``;
+        if (verifyFav) {
+          order = `<img src="https://img.icons8.com/?size=100&id=84925&format=png&color=F4D03F" alt="" id="starOff">
            <img src="https://img.icons8.com/?size=100&id=85784&format=png&color=FFFFFF" alt="" id="starOn">`;
-        isFav = true;
-      } else {
-        order = `<img src="https://img.icons8.com/?size=100&id=85784&format=png&color=FFFFFF" alt="" id="starOff"><img src="https://img.icons8.com/?size=100&id=84925&format=png&color=F4D03F" alt="" id="starOn">`;
-        isFav = false;
-      }
-      const verifyObs = await obsolence.findOne({
-        storeName: store[i].storeName,
-      });
-      if (!verifyObs) {
-        const htmlStructure = `<div class="store">
+          isFav = true;
+        } else {
+          order = `<img src="https://img.icons8.com/?size=100&id=85784&format=png&color=FFFFFF" alt="" id="starOff"><img src="https://img.icons8.com/?size=100&id=84925&format=png&color=F4D03F" alt="" id="starOn">`;
+          isFav = false;
+        }
+        const verifyObs = await obsolence.findOne({
+          storeName: store[i].storeName,
+        });
+        if (!verifyObs) {
+          const htmlStructure = `<div class="store">
                         <div class="juntos">
                             <div id="img">
                                 <img src="${store[i].storeImagePath}" alt="">
@@ -7238,46 +7397,46 @@ app.post("/search/stores", tokenVerify, async (req, res) => {
                             </button>
                         </div>
                     </div>`;
-        arr.push(htmlStructure);
-      } else {
-        const hoje = new Date();
-        const dataFinal = new Date(verifyObs.finisherDay);
+          arr.push(htmlStructure);
+        } else {
+          const hoje = new Date();
+          const dataFinal = new Date(verifyObs.finisherDay);
 
-        const diferencaMs = dataFinal - hoje;
+          const diferencaMs = dataFinal - hoje;
 
-        const daysFaltantes = Math.floor(diferencaMs / (1000 * 60 * 60 * 24));
-        console.log(diferencaMs);
-        if (diferencaMs < 1) {
-          const storef = await StoreCad.findOne({
-            storeName: store[i].storeName,
-          }).lean();
-          if (storef) {
-            const servicesDeleter = await ServicesCad.findOneAndDelete({
+          const daysFaltantes = Math.floor(diferencaMs / (1000 * 60 * 60 * 24));
+          console.log(diferencaMs);
+          if (diferencaMs < 1) {
+            const storef = await StoreCad.findOne({
               storeName: store[i].storeName,
-            });
-            if (servicesDeleter) {
-              const hourDeleter = await HoursStorage.findOneAndDelete({
+            }).lean();
+            if (storef) {
+              const servicesDeleter = await ServicesCad.findOneAndDelete({
                 storeName: store[i].storeName,
               });
-              if (hourDeleter) {
-                const funcDeleter = await functionaryCad.findOneAndDelete({
+              if (servicesDeleter) {
+                const hourDeleter = await HoursStorage.findOneAndDelete({
                   storeName: store[i].storeName,
                 });
-                if (funcDeleter) {
-                  const storeDeleter = await StoreCad.findOneAndDelete({
+                if (hourDeleter) {
+                  const funcDeleter = await functionaryCad.findOneAndDelete({
                     storeName: store[i].storeName,
                   });
-                  if (!storeDeleter) {
-                    return res.status(400).json({
-                      error: "errooooooooooooooooooooooooooooooooooooor",
+                  if (funcDeleter) {
+                    const storeDeleter = await StoreCad.findOneAndDelete({
+                      storeName: store[i].storeName,
                     });
+                    if (!storeDeleter) {
+                      return res.status(400).json({
+                        error: "errooooooooooooooooooooooooooooooooooooor",
+                      });
+                    }
                   }
                 }
               }
             }
           }
-        }
-        const htmlStructure = `<div class="store obsolete-store">
+          const htmlStructure = `<div class="store obsolete-store">
                         <div class="juntos">
                             <div id="img">
                                 <img src="${store[i].storeImagePath}" alt="">
@@ -7298,17 +7457,13 @@ app.post("/search/stores", tokenVerify, async (req, res) => {
                             </button>
                         </div>
                     </div>`;
-        arr.push(htmlStructure);
+          arr.push(htmlStructure);
+        }
       }
+      return res.status(200).json({
+        html: arr.join(""),
+      });
     }
-    return res.status(200).json({
-      html: arr.join(""),
-    });
-    }
-    
-    
-
-    
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: error.message });
@@ -7334,7 +7489,7 @@ app.post("/pay/ass", tokenVerify, async (req, res) => {
       recurring: { interval: "month" },
     });
     let moduler = plansArray.join(",");
-    console.log(price)
+    console.log(price);
     const applicationFeeAmount = Math.floor(price * 0.03);
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -7381,7 +7536,8 @@ app.get("/finish/pay/ass", async (req, res) => {
   try {
     const session = await stripe.checkout.sessions.retrieve(session_id);
 
-    const { planName, userName, userEmail, planPrice, modules } = session.metadata;
+    const { planName, userName, userEmail, planPrice, modules } =
+      session.metadata;
     let moduloFirst = modules.split(",");
     if (session.payment_status === "paid") {
       const stripeId = session.subscription;
@@ -7413,8 +7569,8 @@ app.get("/finish/pay/ass", async (req, res) => {
     }
   } catch (error) {
     return res.status(500).json({
-      erro: error
-    })
+      erro: error,
+    });
   }
 });
 app.post("/prePayModify", tokenVerify, async (req, res) => {
@@ -7555,11 +7711,9 @@ app.get("/obsolence/rend", tokenVerify, async (req, res) => {
                   email: email,
                 });
                 if (!storeDeleter) {
-                  return res
-                    .status(400)
-                    .json({
-                      error: "errooooooooooooooooooooooooooooooooooooor",
-                    });
+                  return res.status(400).json({
+                    error: "errooooooooooooooooooooooooooooooooooooor",
+                  });
                 }
               }
             }
@@ -7696,10 +7850,10 @@ app.get("/login-redirect", async (req, res) => {
     .sendFile(path.join(__dirname, "public", "login-redirect.html"));
 });
 app.get("/stripeDashBoard", tokenVerify, async (req, res) => {
-  const {name, email} = req.user;
+  const { name, email } = req.user;
 
   try {
-  const bankDatas = await BankSchema.findOne({
+    const bankDatas = await BankSchema.findOne({
       name: name,
       email: email,
     });
@@ -7707,72 +7861,142 @@ app.get("/stripeDashBoard", tokenVerify, async (req, res) => {
       const loginLink = await stripe.accounts.createLoginLink(
         bankDatas.stripe_id,
       );
-      return res.redirect(loginLink.url)
+      return res.redirect(loginLink.url);
     }
-    return res.redirect("/stores/home")
+    return res.redirect("/stores/home");
   } catch (error) {
-    return res.redirect("/stores/home")
+    return res.redirect("/stores/home");
   }
-})
+});
 app.get("/register/whilewhale-datas", async (req, res) => {
-  const type = req.query.data
-  console.log(type)
-  let tipo = type.replaceAll("'", "")
-  const updt = await ads.findOne()
-  if (!updt){
-    return res.status(404).redirect("/pay/plans")
+  const type = req.query.data;
+  console.log(type);
+  let tipo = type.replaceAll("'", "");
+  const updt = await ads.findOne();
+  if (!updt) {
+    return res.status(404).redirect("/pay/plans");
   }
-  let key = "ads"
-  console.log(tipo)
+  let key = "ads";
+  console.log(tipo);
   switch (tipo) {
     case "search":
-      updt.search += 1
+      updt.search += 1;
 
-      await updt.save()
+      await updt.save();
       break;
     case "friends":
-      updt.friends += 1
+      updt.friends += 1;
 
-      await updt.save()
+      await updt.save();
 
       break;
     default:
-      updt.ads += 1
+      updt.ads += 1;
 
-      await updt.save()
+      await updt.save();
 
       break;
   }
-  return res.status(200).redirect("/pay/plans")
-})
-app.get("/choice/mode", tokenVerify ,async (req, res) => {
-  return res.status(200).sendFile(path.join(__dirname, "public", "mode.html"))
-})
+  return res.status(200).redirect("/pay/plans");
+});
+app.get("/choice/mode", tokenVerify, async (req, res) => {
+  return res.status(200).sendFile(path.join(__dirname, "public", "mode.html"));
+});
 app.get("/register/store-mode:type", tokenVerify, async (req, res) => {
-  const {name, email} = req.user
+  const { name, email } = req.user;
   const type = req.params.type;
   try {
-    const realType = type.replaceAll(":","")
-  console.log(realType)
-  const typechanger = await StoreCad.findOneAndUpdate({
-    name: name,
-    email: email
-  }, {
-    type: realType
-  });
-  if (!typechanger){
-    return res.status(404).json({
-      error: "No typechanger"
-    })
-  }
-  return res.status(200).redirect('/services/register')
+    const realType = type.replaceAll(":", "");
+    console.log(realType);
+    const typechanger = await StoreCad.findOneAndUpdate(
+      {
+        name: name,
+        email: email,
+      },
+      {
+        type: realType,
+      },
+    );
+    if (!typechanger) {
+      return res.status(404).json({
+        error: "No typechanger",
+      });
+    }
+    return res.status(200).redirect("/services/register");
   } catch (error) {
     return res.status(500).json({
-      error: error
-    })
+      error: error,
+    });
   }
-})
+});
+app.post(
+  "/project/starter",
+  tokenVerify,
+  uploadProject.single("file"),
+  async (req, res) => {
+    const { name, email } = req.user;
+    const { description, projectType, storeName } = req.body;
+    console.log(description, projectType, storeName, req.file)
+    try {
+      if (!req.file) return res.status(400).send("Nenhum arquivo enviado");
 
+      if (!description?.trim() || !projectType) {
+        await fs.unlink(req.file.path).catch(() => {});
+        return res.status(400).send("Descrição ou categoria faltando");
+      }
+
+      const processado = await compressUpload(req.file);
+      if (processado.compressed) await fs.unlink(req.file.path);
+
+      const fileHash = await hashArquivo(processado.path);
+      const code = crypto
+        .createHash("sha256")
+        .update(`${fileHash}|${projectType}|${storeName}|${description}`)
+        .digest("hex");
+
+      const jaExiste = await projectDatas.findOne({ code });
+      if (jaExiste) {
+        await fs.unlink(processado.path).catch(() => {});
+        return res.status(400).send("Já existe um projeto igual enviado");
+      }
+
+      const arquivo = await saveProjectFile(processado, req.file.originalname);
+
+       const creator = await projectDatas.create({
+        name: name,
+        email: email,
+        storeName: storeName,
+        description: description,
+        projectType: projectType,
+        file: arquivo,
+        code: code,
+      });
+      if (creator){
+        console.log("Criado com sucesso")
+        return res.status(200).json({
+          url: "/project/app"
+        })
+      }
+    } catch (error) {
+      console.error("Erro em /project/starter:", error);
+      if (req.file) await fs.unlink(req.file.path).catch(() => {});
+      return res.status(500).send("Erro ao processar o envio");
+    }
+  },
+);
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError) {
+    return res
+      .status(400)
+      .json({ message: "Erro de upload", error: err.message });
+  }
+  if (err) {
+    return res
+      .status(400)
+      .json({ message: "Erro na requisição", error: err.message });
+  }
+  return next();
+});
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
   console.log(`📧 Sistema de recuperação de senha ativo`);

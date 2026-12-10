@@ -17,6 +17,8 @@
   --cor01Esvoaçada: #a6a6a64d;
   --cor05Esvoaçada: #f2f2f29c;
   --cor06Esvoaçada: #0423269b;
+  --cor06HiperEsvoaçada: #0423264d;
+  --cor04Esvoaçada: #0d0d0d92;
   --logoColor: #1a1a1a;
   --fullWhite: white;
   --cor11: #8c2f2f;
@@ -1391,8 +1393,9 @@ main.infoContent {
 }
 .services-content{
   display: flex;
-  margin-top: 5vh;
-  width: 100vw;
+  /*margin-top: 5vh;*/
+    width: 100vw;
+  /*background-image: linear-gradient(to top, var(--cor00), var(--cor06Esvoaçada));*/
   min-height: 60vh;
   flex-wrap: wrap;
   justify-content: center;
@@ -4259,4 +4262,134 @@ background-color: var(--cor04);
 }
 .microL{
   font-size: 0.6em;
+}
+.greenToBlack{
+  display: flex;
+  width: 100vw;
+  height: 10vh;
+
+  background-image: linear-gradient(to bottom, var(--cor00), var(--cor04));
+  
+}
+.BlackTogreen{
+  display: flex;
+  width: 100vw;
+  height: 10vh;
+
+  background-image: linear-gradient(to bottom, var(--cor00), var(--cor06Esvoaçada));
+
+}
+.dawn-project{
+  width: 100vw;
+  height: 100vh;
+  background: linear-gradient(to bottom, var(--cor04), var(--cor04Esvoaçada));
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin-bottom: -10vh;
+}
+.dawn-project-categories{
+   color: var(--cor05);
+   font-family: var(--fontRoboto);
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   margin-left: 7vw;
+}
+.dawn-project-categorie-box img{
+  width: 32px;
+  margin-right: 1vw;
+}
+.dawn-project-categorie-box{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 20vw;
+  height: 7vh;
+  font-size: 0.9em;
+  border-radius: 10px;
+  margin-top: 2vh;
+  margin-left: 5vw;
+  border: 1px solid var(--cor01Esvoaçada);
+}
+.dawn-project-categorie-box:hover{
+  background-color: var(--cor03);
+  transform: translate(-3px,-3px);
+}
+.dawn-project-description form{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 45vw;
+}
+#project-description{
+  width: 40vw;
+  height: 49vh;
+  background-color: var(--cor00);
+  border: 1px solid var(--cor01Esvoaçada);
+  border-radius: 10px;
+  resize: none;
+  padding: 20px;
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+}
+#project-description:focus{
+  outline: none;
+  background-color: var(--cor03);
+}
+#project-description:hover{
+  transform: translate(-3px, -3px);
+}
+.dawn-project-description input{
+  opacity: 0;
+  width: 25vw;
+  height: 6vh;
+  position: absolute;
+}
+.dawn-project-description .button-de-arquivo:hover{
+  background-color: var(--cor03);
+  transform: translate(-3px,-3px);
+}
+.button-de-arquivo{
+  width: 25vw;
+  height: 6vh;
+  background-color: var(--cor00);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--cor01Esvoaçada);
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  font-size: 0.8em;
+  margin-top: 2vh;
+}
+.dawn-project-description-button{
+  width: 16vw;
+  margin-left: 2vw;
+  height: 6vh;
+  background-color: var(--cor08);
+  display: flex;
+  align-items: center;
+  margin-top: 2vh;
+  color: var(--cor05);
+  border-radius: 5px;
+  border: none;
+  justify-content: center;
+}
+.dawn-project-description-button img{
+  width: 16px;
+  margin-left: 0.5vw;
+}
+.dawn-project-description-button:hover img{
+  transform: translateX(600px);
+  
+}
+.dawn-project-description-button:hover{
+  transform: translate(-3px, -3px);
+}
+.selected-dawn-box{
+  border: 1px solid var(--cor08);
+  box-shadow: 2px 2px 15px var(--cor06);
 }
