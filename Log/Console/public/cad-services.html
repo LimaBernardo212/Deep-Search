@@ -118,6 +118,21 @@
     </section>
 
     <script>
+      document.addEventListener("DOMContentLoaded", async () => {
+        const verifyModules = await fetch("/verify/modules", {
+          method: "GET",
+          headers: {"Content-Type": "application/json"}
+        })
+        if (!verifyModules){
+          console.log("Error no sistema")
+        }
+        const urlData = await verifyModules.json();
+        const url = urlData.url
+        console.log(url)
+        if (url != ""){
+          window.location.href = url;
+        }
+      })
       function createService() {
         const service = document.createElement("div");
         service.classList.add("ServiceDiv");
@@ -242,6 +257,7 @@
           reader.readAsDataURL(files);
         }
       }
+
       
 
       

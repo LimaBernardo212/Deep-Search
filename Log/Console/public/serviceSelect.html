@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OLIMPUS - Select your services</title>
+    <link rel="stylesheet" href="/style/style.css" />
+    <link
+      rel="stylesheet"
+      href="/style/mobile.css"
+      media="screen and (orientation: portrait)"
+    />
+    <link
+      rel="shortcut icon"
+      href="/favicons/favicon.ico"
+      type="image/x-icon"
+    />
+  </head>
+  <body>
+    <header class="nbu">
+      <!-- <button class="nButton" id="back">
+        <img
+          src="https://img.icons8.com/?size=100&id=99996&format=png&color=FFFFFF"
+          alt=""
+        />
+      </button> -->
+    </header>
+    <section class="dawn-container">
+      <div class="dawn-text">
+        <h1>Select your service <strong class="GreenCard">type</strong></h1>
+        <p>Select 1 or more services for you store</p>
+      </div>
+      <div class="dawn-content">
+        <div class="dawn-project-categorie-box" id="web">
+          <img
+            src="https://img.icons8.com/?size=100&id=EG82pIAsEvMk&format=png&color=000000"
+          /><span class="dawn-project-categories-span">Web Programming</span>
+        </div>
+        <div class="dawn-project-categorie-box" id="web-design">
+          <img
+            src="https://img.icons8.com/?size=100&id=ZDDCxEC5EEGu&format=png&color=000000"
+          /><span class="dawn-project-categories-span">Web Design</span>
+        </div>
+
+        <div class="dawn-project-categorie-box" id="app-dev">
+          <img
+            src="https://img.icons8.com/?size=100&id=75xrXCXVvKbS&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Application development</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="software-dev">
+          <img
+            src="https://img.icons8.com/?size=100&id=WccIYsUqSGZ6&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Development of software</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="cms">
+          <img
+            src="https://img.icons8.com/?size=100&id=ISmCkyD2oVkY&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Content management system o cms</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="logo-design">
+          <img
+            src="https://img.icons8.com/?size=100&id=cb5SfcOtdQGW&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Logo Design and Visual Identity</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="infographics">
+          <img
+            src="https://img.icons8.com/?size=100&id=ma38kyNXxNFf&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Images and Infographics</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="editing">
+          <img
+            src="https://img.icons8.com/?size=100&id=SoXe9AGeRlvn&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Video creation and editing</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="Illustration">
+          <img
+            src="https://img.icons8.com/?size=100&id=vWlFtLtqENuY&format=png&color=000000"
+          /><span class="dawn-project-categories-span">Ilustration</span>
+        </div>
+        <div class="dawn-project-categorie-box" id="blog-articles">
+          <img
+            src="https://img.icons8.com/?size=100&id=rEQESzNfRfsu&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Website copywriting and blog articles</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="traduction">
+          <img
+            src="https://img.icons8.com/?size=100&id=ya6K4D74SdP6&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Translation Services</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="corrector">
+          <img
+            src="https://img.icons8.com/?size=100&id=9UoOuyS4mj4P&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Editing and proofreading of texts</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="ghostwriting">
+          <img
+            src="https://img.icons8.com/?size=100&id=2KgDlOjsnAwR&format=png&color=000000"
+          /><span class="dawn-project-categories-span">GhostWriting</span>
+        </div>
+        <div class="dawn-project-categorie-box" id="digitalMarketing">
+          <img
+            src="https://img.icons8.com/?size=100&id=1kiLR0FLp59z&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Digital marketing strategy</span
+          >
+        </div>
+        <div class="dawn-project-categorie-box" id="ads">
+          <img
+            src="https://img.icons8.com/?size=100&id=tA31okE2kowq&format=png&color=000000"
+          /><span class="dawn-project-categories-span"
+            >Online advertising / Ads</span
+          >
+        </div>
+      </div>
+      <div class="selectedIndicatorC">
+        <span class="counter">Selected services: 0</span
+        ><button>Next<strong class="consoleWrite"> >></strong></button>
+      </div>
+    </section>
+  </body>
+  <script>
+    let selected_box = [];
+    let src_box = [];
+    let tip_box = [];
+    const workboxes = document.querySelectorAll(".dawn-project-categorie-box");
+    const counter = document.querySelector(".counter");
+    const next = document.querySelector(".selectedIndicatorC");
+    const dawn_project = document.querySelectorAll(
+      ".dawn-project-categories-span",
+    );
+    workboxes.forEach((el, i) => {
+      el.addEventListener("click", () => {
+        if (!selected_box.includes(el.id)) {
+          if (selected_box.length < 5) {
+            el.classList.add("selected-dawn-box");
+            selected_box.push(el.id);
+            let tip = dawn_project[i].textContent;
+            const bimg = document.querySelector(`#${el.id} > img`);
+            tip_box.push(tip);
+            let src = bimg.getAttribute("src");
+            src_box.push(src);
+            counter.innerHTML = `Selected Services: ${selected_box.length}`;
+          }
+        } else {
+          const bimg = document.querySelector(`#${el.id} > img`);
+          let tip = dawn_project[i].textContent;
+          let src = bimg.getAttribute("src");
+          const index = selected_box.indexOf(el.id);
+          const bindex = src_box.indexOf(src);
+          const tindex = src.indexOf(tip);
+          console.log(index, bindex, tindex);
+          el.classList.remove("selected-dawn-box");
+          selected_box.splice(index, 1);
+          src_box.splice(bindex, 1);
+          tip_box.splice(tindex, 1);
+
+          counter.innerHTML = `Selected Services: ${selected_box.length}`;
+        }
+      });
+    });
+    next.addEventListener("click", async () => {
+      if (selected_box.length > 0) {
+        const fetcher = await fetch("/project/service/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            services: selected_box,
+            src_s: src_box,
+            tips: tip_box,
+          }),
+        });
+        if (!fetcher){
+            console.log("Tente Novamente!")
+        }
+        const data = await fetcher.json()
+        const url = data.url;
+        window.location.href = url
+      }
+    });
+  </script>
+</html>

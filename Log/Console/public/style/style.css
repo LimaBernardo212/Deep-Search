@@ -66,6 +66,7 @@ body {
   border-bottom: 1px solid var(--cor01Esvoaçada);
   will-change: transform;
 }
+
 .img-content {
   margin-left: 5vw;
 }
@@ -3197,10 +3198,9 @@ border: 1px solid var(--cor01Esvoaçada);
   background-color: var(--cor03);
   transform: translate(-3px,-3px);
 }
-.plans-content{
-  
-  margin-top: 15vh;
+.Plans-content{
   display: flex;
+  justify-content: center;
   align-items: center;
   flex-wrap: wrap;
 }
@@ -3527,7 +3527,7 @@ border: 1px solid var(--cor01Esvoaçada);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--cor12);
+  /*background-color: var(--cor12);*/
 }
 #contentForm{
   display: flex;
@@ -4201,7 +4201,7 @@ background-color: var(--cor04);
   flex-direction: column;
   background-color: var(--cor04);
   width: 100vw;
-  height: 100vh;
+  min-height: 100vh;
   margin-top: 10vh;
 }
 .Text-Plan{
@@ -4221,6 +4221,10 @@ background-color: var(--cor04);
   flex-direction: column;
   align-items: center;
   border: 1px solid var(--cor01Esvoaçada);
+}
+.Basic:hover{
+  transform: translate(-3px, -3px);
+  background-color: var(--cor03);
 }
 .Basic >  .Price{
   font-family: var(--fontSpace);
@@ -4392,4 +4396,39 @@ background-color: var(--cor04);
 .selected-dawn-box{
   border: 1px solid var(--cor08);
   box-shadow: 2px 2px 15px var(--cor06);
+}
+.beneficios button{
+  width: 18vw;
+  height: 6vh;
+  margin-left: 3.5vw;
+  background-color: var(--cor08);
+  color: var(--cor05);
+  border: 1px solid var(--cor00);
+  border-radius: 10px;
+}
+.beneficios button:hover{
+  background-color: var(--cor04);
+  border: 1px solid var(--cor01Esvoaçada);
+  transform: translate(-3px, -3px);
+}
+.dawn-container{
+  width: 100vw;
+  height: 100vh;
+  padding-top: 5vh;
+  background-image: linear-gradient(to bottom, var(--cor06), var(--cor04));
+}
+.dawn-content{
+  display: flex;
+justify-content: center;
+  flex-wrap: wrap;
+  height: 80vh;
+  width: 100vw;
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  font-size: 0.8em;
+}
+.dawn-text{
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  margin: 0vh 5vw 8vh 5vw;
 }

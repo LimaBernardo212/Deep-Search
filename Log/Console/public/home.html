@@ -83,7 +83,7 @@
           <p>Plans</p>
         </div>
 
-        <div class="divAndYourLabel exclude">
+        <div class="divAndYourLabel">
           <div id="projects" class="itens" title="Your Project">
             <img
               src="https://img.icons8.com/?size=100&id=ODiyRQT9k7dr&format=png&color=000000"
@@ -155,6 +155,7 @@
     const more = document.querySelector(".moreIten");
     const contenter = document.querySelector(".more-content");
     const plans = document.querySelector("#plansinapp")
+    const project = document.querySelector("#projects")
     const form = document.querySelector("#searchForm")
     const search = document.querySelector("#search")
       let searchTimeOut = null
@@ -285,6 +286,9 @@
     })
     form.addEventListener("submit",  (e) => {
       e.preventDefault()
+    })
+    project.addEventListener("click", () => {
+      window.location.href = "/project/app"
     })
     plans.addEventListener("click", () => {
       window.location.href = `/my/plan`

@@ -42,6 +42,7 @@ import { fileTypeFromFile } from "file-type";
 import ffmpegPath from "ffmpeg-static";
 import projectDatas from "./projectStarterSchema.js";
 import { createReadStream } from "fs";
+import ProjectService from "./ProjectService.js";
 
 dotenv.config();
 
@@ -3227,9 +3228,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
       return res.status(404).json({ error: "Not found" });
     }
 
-    const servicesData = await ServicesCad.find({
-      storeName: realStoreName,
-    }).lean();
+    
     const moduleSearcher = await storePlan.findOne({
       name: storeData.name,
       email: storeData.email,
@@ -3239,24 +3238,33 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
         error: "Module not finded",
       });
     }
-    const plansData = await plansSchema
-      .findOne({
-        storeName: realStoreName,
-      })
-      .lean();
+    
     const module = moduleSearcher.modules;
     let htmlArray = [];
     const timeArr = [];
-    const serviceName = servicesData.map((doc) => doc.serviceName).flat();
+    
     const imgPath = storeData.storeImagePath;
     let priceArray = [];
-    console.log(plansData);
+     let plansArray = [];
+    
+    
+    let planStcr = ``;
     for (let i = 0; i < module.length; i++) {
       const el = module[i];
 
       let count = 0;
       
       if (el == "Schedule Module") {
+        const plansData = await plansSchema
+      .findOne({
+        storeName: realStoreName,
+      })
+      .lean();
+      console.log(plansData);
+        const servicesData = await ServicesCad.find({
+      storeName: realStoreName,
+    }).lean();
+    const serviceName = servicesData.map((doc) => doc.serviceName).flat();
         retornoSchedule = true
         let bruhArr = []
         
@@ -3310,46 +3318,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
         }
         
         htmlArray.push(strutucture)
-      }
-      if (el == "Project Module") {
-        retornoProject = true
-        let structure = `
-        <div class="greenToBlack"></div>
-        
-        <div class="dawn-project"> 
-        <div class="dawn-project-categories"><h2 class="SubTitle">Select the project <strong class="GreenCard">categorie</strong><strong class="pointer">.</strong></h2>
-        <div class="dawn-project-categorie-box" id="editor">
-           <img src="https://img.icons8.com/?size=100&id=XVH0nWgvREd5&format=png&color=000000"><span class="dawn-project-categories-span">Editing work</span>
-        </div>
-        <div class="dawn-project-categorie-box" id="software">
-           <img src="https://img.icons8.com/?size=100&id=ZP9OrGvt3Y74&format=png&color=000000"><span class="dawn-project-categories-span">Software creation</span>
-        </div>
-        <div class="dawn-project-categorie-box" id="ads">
-           <img src="https://img.icons8.com/?size=100&id=1kiLR0FLp59z&format=png&color=000000"><span class="dawn-project-categories-span">Paid traffic management</span>
-        </div>
-       <div class="dawn-project-categorie-box" id="training">
-           <img src="https://img.icons8.com/?size=100&id=S9XHvhz4Fz4d&format=png&color=000000"><span class="dawn-project-categories-span">Training sessions or lectures</span>
-        </div>
-        <div class="dawn-project-categorie-box" id="others">
-           <img src="https://img.icons8.com/?size=100&id=dZLOhGn3OGtA&format=png&color=000000"><span class="dawn-project-categories-span">Other categorie</span>
-        </div>
-        </div>
-        <div class="dawn-project-description"> 
-         <form class="dawn-project-description-form" enctype="multipart/form-data">
-         <textarea name="project-description" id="project-description" placeholder="Describe here how you would like your project to be for the store that will offer the service"></textarea>
-         <div class="flexyra">
-           <div class="button-de-arquivo"><label for="filezinho">Select an attachment file</label><input type="file" name="filezinho" id="filezinho"></div>
-           <button class="dawn-project-description-button"> Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button>
-         </div>
-         </form>
-      
-      
-          </div>
-        </div>`;
-        htmlArray.push(structure)
-      }
-    }
-    let plansArray = [];
+       
     if (plansData) {
       const name = plansData.planOriginalName;
       const desc = plansData.planDescription;
@@ -3381,9 +3350,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
         plansArray.push(structure);
       }
     }
-    let servicesReturner = htmlArray.join("");
-    let plansReturner = plansArray.join("");
-    let planStcr = ``;
+    
     if (plansArray.length > 0) {
       planStcr = `<div id="SBNToService"></div>
     <section class="Ass-PlanC">
@@ -3391,10 +3358,59 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
         <h1>Choose Your <strong class="GreenCard">Plan</strong></h1>
       </div>
       <div class="Plans-content" style="opacity: 1">
-        ${plansReturner}
+        ${plansArray.join("")}
       </div>
     </section>`;
     }
+      }
+      if (el == "Project Module") {
+        retornoProject = true;
+        const findServices = await ProjectService.findOne({
+          storeName: storeName.replaceAll("_", "/")
+        })
+        if (!findServices){
+          console.log("No findServices")
+          return res.status(404).json({
+            error: "No findServices"
+          })
+        }
+        const serviceName = findServices.project_Services.serviceName;
+        const imagePath = findServices.project_Services.imagePath;
+        const serviceDescription = findServices.project_Services.serviceDescription;
+        let stcrArr = []
+        for (let l = 0; l < serviceName.length; l++) {
+          const sEl= serviceName[l];
+          const iEl = imagePath[l];
+          const dEl = serviceDescription[l];
+          let st = `<div class="dawn-project-categorie-box" id="${sEl}">
+           <img src="${iEl}"><span class="dawn-project-categories-span">${dEl}</span>
+            </div>`
+          stcrArr.push(st)
+        }
+        let structure = `
+        <div class="greenToBlack"></div>
+        
+        <div class="dawn-project"> 
+        <div class="dawn-project-categories"><h2 class="SubTitle">Select the project <strong class="GreenCard">categorie</strong><strong class="pointer">.</strong></h2>
+        ${stcrArr.join("")}
+        </div>
+        <div class="dawn-project-description"> 
+         <form class="dawn-project-description-form" enctype="multipart/form-data">
+         <textarea name="project-description" id="project-description" placeholder="Describe here how you would like your project to be for the store that will offer the service"></textarea>
+         <div class="flexyra">
+           <div class="button-de-arquivo"><label for="filezinho">Select an attachment file</label><input type="file" name="filezinho" id="filezinho"></div>
+           <button class="dawn-project-description-button"> Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button>
+         </div>
+         </form>
+      
+      
+          </div>
+        </div>`;
+        htmlArray.push(structure)
+      }
+    }
+    let servicesReturner = htmlArray.join("");
+    let plansReturner = plansArray.join("");
     let returnS = servicesReturner + "";
     let htmlBasePageModel3 = `<header class="nb">
         <button class="nButton" id="back">
@@ -3460,12 +3476,12 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
         return res.status(404).json({ error: "ERRO NO RECURRING" });
       }
     }
+
     return res.status(200).json({
       htmlPage: htmlBasePageModel3,
-      services: servicesData,
+
       store: storeData,
       StoreName: trueName,
-      serviceName: serviceName,
       closedDays: storeData.closedDays,
       returner: returnS,
       prices: priceArray,
@@ -3474,6 +3490,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
       time: timeArr,
     });
   } catch (error) {
+    console.log(error)
     return res.status(500).json({ error: "Server error" });
   }
 });
@@ -7984,6 +8001,66 @@ app.post(
     }
   },
 );
+app.get("/verify/modules", tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  const verifier = await storePlan.findOne({
+    name: name,
+    email: email,
+  })
+  if (!verifier){
+    return res.status(404).json({
+      url: "/error404"
+    })
+  }
+  if (verifier.modules[0] == "Schedule Module"){
+    return res.status(200).json({
+      url: ""
+    })
+  }
+  if (verifier.modules[0] == "Project Module"){
+    return res.status(200).json({
+      url: "select"
+    })
+  }
+});
+app.post("/project/service/register", tokenVerify, async (req, res) =>{
+  const {name, email} = req.user;
+  const {services, src_s, tips} = req.body;
+  console.log(services, src_s, tips)
+  try {
+    const storeNameFinder = await StoreCad.findOne({
+    name: name,
+    email: email,
+  })
+  if (!storeNameFinder){
+    return res.status(404).json({
+      error: "Loja não registrada",
+      url: "/cad/store"
+    })
+  }
+  const storeName = storeNameFinder.storeName
+  const creator = await ProjectService.create({
+    name: name,
+    email: email,
+    storeName: storeName,
+    project_Services:{
+      serviceName: services,
+      imagePath: src_s,
+      serviceDescription: tips,
+    }
+  })
+  if (!creator){
+    return res.status(400).json({error: "Na hr de criar o codigin", url: ""})
+  }
+  return res.status(200).json({url: "/bank/datas"})
+  } catch (error) {
+    console.log(error)
+    return res.status(500).json({error: error})
+  }
+})
+app.get("/services/select", tokenVerify, async (req, res) => {
+  return res.sendFile(path.join(__dirname, "public", "serviceSelect.html"));
+})
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     return res

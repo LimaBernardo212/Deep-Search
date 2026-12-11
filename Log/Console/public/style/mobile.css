@@ -149,6 +149,12 @@ body {
   height: 6vh;
   font-size: 1.1em;
 }
+.beneficios button{
+  width: 45vw;
+  height: 6vh;
+  border: none;
+  background-color: var(--cor08);
+}
 .mediaLink{
   display: none;
 }
