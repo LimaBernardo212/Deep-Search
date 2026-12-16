@@ -36,13 +36,14 @@ import favorite from "./favorite.js";
 import storePlan from "./storePlan.js";
 import obsolence from "./obsolence.js";
 import project from "./projectStarterSchema.js";
-import {execFile} from "child_process"
+import { execFile } from "child_process";
 import { promisify } from "util";
 import { fileTypeFromFile } from "file-type";
 import ffmpegPath from "ffmpeg-static";
 import projectDatas from "./projectStarterSchema.js";
 import { createReadStream } from "fs";
 import ProjectService from "./ProjectService.js";
+import projectStarterSchema from "./projectStarterSchema.js";
 
 dotenv.config();
 
@@ -57,9 +58,9 @@ const stripe = new Stripe(process.env.SECRET_STRIPE_KEY);
 const emailToken = process.env.EMAILTOKEN;
 const UPLOADS_ROOT = path.resolve("uploads");
 const SERVICES_UPLOADS_DIR = path.join(UPLOADS_ROOT, "services");
-const PROJECT_ARCHIVE_UPLOAD_ROOT = path.join(UPLOADS_ROOT, "project_archive")
+const PROJECT_ARCHIVE_UPLOAD_ROOT = path.join(UPLOADS_ROOT, "project_archive");
 const STORES_UPLOADS_DIR = path.join(UPLOADS_ROOT, "stores");
-const run = promisify(execFile)
+const run = promisify(execFile);
 const IMAGE_EXTS = ["jpg", "png", "webp", "gif", "avif", "heic", "heif", "tif"];
 const VIDEO_EXTS = ["mp4", "mov", "webm", "mkv", "avi"];
 app.use(express.json());
@@ -67,8 +68,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static("./public"));
 app.use(cookieParser());
 app.use("/uploads", express.static(UPLOADS_ROOT));
-
-
 
 // ✅ CORRIGIDO: Transporter com SSL configurado
 // var transport = nodemailer.createTransport({
@@ -95,10 +94,17 @@ export async function compressUpload(file) {
   if (VIDEO_EXTS.includes(ext)) return compressVideo(file.path);
 
   // outros tipos: devolve o original sem mexer
-  return { path: file.path, mime: file.mimetype, sizeBytes: file.size, compressed: false };
+  return {
+    path: file.path,
+    mime: file.mimetype,
+    sizeBytes: file.size,
+    compressed: false,
+  };
 }
 async function compressImage(inputPath) {
-  const { buffer, sizeBytes } = await processImageToWebp(await fs.readFile(inputPath));
+  const { buffer, sizeBytes } = await processImageToWebp(
+    await fs.readFile(inputPath),
+  );
   const outPath = path.join(
     path.dirname(inputPath),
     `${path.parse(inputPath).name}_compressed.webp`,
@@ -117,22 +123,36 @@ async function compressVideo(inputPath) {
     ffmpegPath,
     [
       "-y",
-      "-i", inputPath,
-      "-map_metadata", "-1", // remove GPS e outros metadados
-      "-vf", "scale='min(1280,iw)':-2", // no máximo 1280px de largura, sem aumentar
-      "-c:v", "libx264",
-      "-crf", "28",
-      "-preset", "veryfast",
-      "-c:a", "aac",
-      "-b:a", "96k",
-      "-movflags", "+faststart",
+      "-i",
+      inputPath,
+      "-map_metadata",
+      "-1", // remove GPS e outros metadados
+      "-vf",
+      "scale='min(1280,iw)':-2", // no máximo 1280px de largura, sem aumentar
+      "-c:v",
+      "libx264",
+      "-crf",
+      "28",
+      "-preset",
+      "veryfast",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "96k",
+      "-movflags",
+      "+faststart",
       outPath,
     ],
     { timeout: 15 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 },
   );
 
   const { size } = await fs.stat(outPath);
-  return { path: outPath, mime: "video/mp4", sizeBytes: size, compressed: true };
+  return {
+    path: outPath,
+    mime: "video/mp4",
+    sizeBytes: size,
+    compressed: true,
+  };
 }
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -2714,8 +2734,11 @@ app.get("/verify/have/stores", tokenVerify, async (req, res) => {
   const { name, email } = req.user;
   try {
     const finder = await StoreCad.findOne({ name: name, email: email });
-
-    if (!finder) {
+    const modulerize = await storePlan.findOne({
+      name: name,
+      email: email,
+    });
+    if (!finder || !modulerize) {
       return res.status(200).json({
         returner: `<div class="notAllowed">
   <div class="call-action">
@@ -2737,69 +2760,75 @@ app.get("/verify/have/stores", tokenVerify, async (req, res) => {
   </div>
 </div>`,
       });
-    }
-    const outherFinder = await scheduleSchema
-      .find({
+    }console.log(modulerize.modules[0])
+    const basicInfos = await store_data_schema.findOne({
+        name: name,
+        email: email,
         storeName: finder.storeName,
-      })
-      .lean()
-      .limit(64);
-    const today = new Date();
-    const hrEmMin = today.getHours() * 60 + today.getMinutes();
-    console.log(hrEmMin);
-    const ordenadosAgendamentos = outherFinder
-      .map((agendamento) => {
-        const [hora, minutos] = agendamento.finishHour.split(":").map(Number);
-        const horaAgendamentosMinutos = hora * 60 + minutos;
-        const diferenca = horaAgendamentosMinutos - hrEmMin;
+      });
+    if (modulerize.modules[0] == "Schedule Module") {
+      const outherFinder = await scheduleSchema
+        .find({
+          storeName: finder.storeName,
+        })
+        .lean()
+        .limit(64);
+      const today = new Date();
+      const hrEmMin = today.getHours() * 60 + today.getMinutes();
+      console.log(hrEmMin);
+      const ordenadosAgendamentos = outherFinder
+        .map((agendamento) => {
+          const [hora, minutos] = agendamento.finishHour.split(":").map(Number);
+          const horaAgendamentosMinutos = hora * 60 + minutos;
+          const diferenca = horaAgendamentosMinutos - hrEmMin;
 
-        return {
-          ...agendamento,
-          diferenca: diferenca,
-        };
-      })
-      .filter((agendamento) => agendamento.diferenca >= 0)
-      .sort((a, b) => a.diferenca - b.diferenca);
-    console.log(ordenadosAgendamentos);
-    const day = today.getDate();
-    const month = today.getMonth() + 1;
-    const dataDeHj = `${day}/${month.toString().padStart(2, "0")}`;
-    console.log(dataDeHj);
-    const dayArray = [];
-    let globalValue = 0;
-    const htmlArray = [];
+          return {
+            ...agendamento,
+            diferenca: diferenca,
+          };
+        })
+        .filter((agendamento) => agendamento.diferenca >= 0)
+        .sort((a, b) => a.diferenca - b.diferenca);
+      console.log(ordenadosAgendamentos);
+      const day = today.getDate();
+      const month = today.getMonth() + 1;
+      const dataDeHj = `${day}/${month.toString().padStart(2, "0")}`;
+      console.log(dataDeHj);
+      const dayArray = [];
+      let globalValue = 0;
+      const htmlArray = [];
 
-    for (let i = 0; i < ordenadosAgendamentos.length; i++) {
-      let cS = [];
-      let day = ordenadosAgendamentos[i].day;
-      let nameC = ordenadosAgendamentos[i].name;
-      let emailC = ordenadosAgendamentos[i].email;
-      let hour = ordenadosAgendamentos[i].hour;
-      let value = ordenadosAgendamentos[i].totalPrice / 100;
-      let finishH = ordenadosAgendamentos[i].finishHour;
-      let payed = ordenadosAgendamentos[i].payed;
-      const functionary = ordenadosAgendamentos[i].functionary;
-      const services = ordenadosAgendamentos[i].services;
-      const storeName = ordenadosAgendamentos[i].storeName;
-      const randomSymbol = ["$", "#", ">>"];
-      let random = Math.floor(Math.random() * 3);
-      for (let j = 0; j < services.length; j++) {
-        let serviceName = services[j];
-        let html = `
+      for (let i = 0; i < ordenadosAgendamentos.length; i++) {
+        let cS = [];
+        let day = ordenadosAgendamentos[i].day;
+        let nameC = ordenadosAgendamentos[i].name;
+        let emailC = ordenadosAgendamentos[i].email;
+        let hour = ordenadosAgendamentos[i].hour;
+        let value = ordenadosAgendamentos[i].totalPrice / 100;
+        let finishH = ordenadosAgendamentos[i].finishHour;
+        let payed = ordenadosAgendamentos[i].payed;
+        const functionary = ordenadosAgendamentos[i].functionary;
+        const services = ordenadosAgendamentos[i].services;
+        const storeName = ordenadosAgendamentos[i].storeName;
+        const randomSymbol = ["$", "#", ">>"];
+        let random = Math.floor(Math.random() * 3);
+        for (let j = 0; j < services.length; j++) {
+          let serviceName = services[j];
+          let html = `
         <p>${serviceName}
         `;
-        cS.push(html);
-      }
-      if (day === dataDeHj) {
-        dayArray.push({
-          day: day,
-          name: nameC,
-          email: emailC,
-          hour: hour,
-          value: value,
-        });
-        if (!payed) {
-          let structure = `<div class="schedule-content schedule-portrait">
+          cS.push(html);
+        }
+        if (day === dataDeHj) {
+          dayArray.push({
+            day: day,
+            name: nameC,
+            email: emailC,
+            hour: hour,
+            value: value,
+          });
+          if (!payed) {
+            let structure = `<div class="schedule-content schedule-portrait">
       <div class="schedule-data" data-dia="${day}" data-hour="${hour}" data-storeName="${storeName}" data-functionary="${functionary}"  data-nameC="${nameC}" data-emailC="${emailC}">
         <div class="schedule-StoreName" ><strong class="consoleWrite">${
           randomSymbol[random]
@@ -2841,9 +2870,9 @@ app.get("/verify/have/stores", tokenVerify, async (req, res) => {
       </div>
     </div>
       `;
-          htmlArray.push(structure);
-        } else {
-          let structure = `<div class="union schedule-portrait" >
+            htmlArray.push(structure);
+          } else {
+            let structure = `<div class="union schedule-portrait" >
           <div class="payed-symbol" title="Previously paid"> <img src="https://img.icons8.com/?size=100&id=122142&format=png&color=FFFFFF"></div>
               <div class="schedule-content schedule-payed ">
                 <div class="schedule-data" data-dia="${day}" data-hour="${hour}" data-storeName="${storeName}" data-functionary="${functionary}" data-nameC="${nameC}" data-emailC="${emailC}">
@@ -2885,60 +2914,119 @@ app.get("/verify/have/stores", tokenVerify, async (req, res) => {
                 </div>
               </div>
         </div>`;
-          htmlArray.push(structure);
+            htmlArray.push(structure);
+          }
+        }
+        if (payed) {
+          globalValue += value;
         }
       }
-      if (payed) {
-        globalValue += value;
-      }
-    }
-    console.log(globalValue);
-    const scheduleN = dayArray.length;
-    const nextDays = [];
-    const nexterdays = await store_data_schema.findOne({
-      storeName: finder.storeName,
-    });
-    if (!nexterdays) {
-      return res.status(400).json({
-        tudoErrado: ":>",
-        finderData: finder,
-        outherData: outherFinder,
-        returner: "Eu",
+      console.log(globalValue);
+      const scheduleN = dayArray.length;
+      const nextDays = [];
+      const nexterdays = await store_data_schema.findOne({
+        storeName: finder.storeName,
       });
-    }
-    for (let o = 0; o < 8; o++) {
-      const data = new Date(today);
-      data.setDate(today.getDate() + o);
-      const dia = data.getDate();
-      const mes = data.getMonth() + 1;
-      const query = `${dia.toString()}/${mes.toString().padStart(2, "0")}`;
-      if (nexterdays.closedChoice.includes(query)) {
-        const structure = `<div class="weekDiv todayClosed" data-dia="${dia.toString()}/${mes
+      if (!nexterdays) {
+        return res.status(400).json({
+          tudoErrado: ":>",
+          finderData: finder,
+          outherData: outherFinder,
+          returner: "Eu",
+        });
+      }
+      for (let o = 0; o < 8; o++) {
+        const data = new Date(today);
+        data.setDate(today.getDate() + o);
+        const dia = data.getDate();
+        const mes = data.getMonth() + 1;
+        const query = `${dia.toString()}/${mes.toString().padStart(2, "0")}`;
+        if (nexterdays.closedChoice.includes(query)) {
+          const structure = `<div class="weekDiv todayClosed" data-dia="${dia.toString()}/${mes
+            .toString()
+            .padStart(2, "0")}">${dia.toString().padStart(2, "0")}</div>`;
+          nextDays.push(structure);
+          continue;
+        }
+        const structure = `<div class="weekDiv" data-dia="${dia.toString()}/${mes
           .toString()
           .padStart(2, "0")}">${dia.toString().padStart(2, "0")}</div>`;
         nextDays.push(structure);
-        continue;
       }
-      const structure = `<div class="weekDiv" data-dia="${dia.toString()}/${mes
-        .toString()
-        .padStart(2, "0")}">${dia.toString().padStart(2, "0")}</div>`;
-      nextDays.push(structure);
-    }
-    console.log(nextDays);
-    const basicInfos = await store_data_schema.findOne({
-      name: name,
-      email: email,
-      storeName: finder.storeName,
-    });
+      console.log(nextDays);
+      
 
-    if (basicInfos) {
+      if (basicInfos) {
+        let cash = basicInfos.totalCash / 100;
+        let scheduleRemanescentes = 0;
+        const formattedBalance = cash.toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+        let stcr = ``;
+        if (scheduleN > 0) {
+          scheduleRemanescentes = scheduleN - 1;
+          stcr = `<div class="central-plus">
+    <div class="label-plus">
+      <p>
+       
+Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointments</strong>
+      </p>
+    </div>
+    <div class="img-plusI">
+      <img src="https://img.icons8.com/?size=100&id=T04N1K6ZbCY8&format=png&color=FFFFFF">
+    </div>
+  </div></div>
+    </div>`;
+        }
+        const renderHtml = `
+    <div class="unionE">
+      <div class="welcomeDiv"><h1>Welcome back <strong class="consoleWrite">${finder.storeName.replaceAll(
+        "/",
+        " ",
+      )}!</strong></h1><p><strong class="consoleWrite">$</strong>${
+        finder.description
+      }</p></div>
+      <div class="columnUnion">
+        <span class="label" style="font-size:0.8em; margin:0 0 2vh 0;">Store opening <strong class="GreenCard">control</strong><strong class="pointer">.</strong></span>
+        <div class="weekOpen">${nextDays.slice(0, 4).join("")}</div>
+        <div class="weekOpen">${nextDays.slice(4, 8).join("")}</div>
+      </div>
+    </div>
+    <div class="unionE" style="margin: 3vh 0;">
+    <div class="dashboardBalance">
+      <p class="test">Your <strong class="GreenCard">balance:</strong></p>
+        <p class="CASH"><strong class="consoleWrite" style="margin:0;">$</strong>${formattedBalance} <img src="https://img.icons8.com/?size=100&id=85969&format=png&color=FFFFFF" alt=""></p>
+    </div>
+    <div class="todayAppointments"><p>Today's appointments:</p>
+    <p> <strong class="GreenCard" style="margin: 1vw;">${scheduleN
+      .toString()
+      .padStart(2, "0")}</strong></p></div>
+    <div class="localSchedule"data-name="${finder.storeName.replaceAll(
+      "/",
+      "_",
+    )}"><span><strong class="GreenCard">Local</strong> Scheduling</span></div>
+    </div>
+    <div class="unionE">
+    <div class="schedule-union">${htmlArray.slice(0, 2).join("")}
+    <!--${stcr}-->
+    `;
+
+        return res.status(200).json({
+          tudoCerto: ":>",
+          finderData: finder,
+          outherData: outherFinder,
+          returner: renderHtml,
+        });
+      }
+
       let cash = basicInfos.totalCash / 100;
       let scheduleRemanescentes = 0;
+      let stcr = ``;
       const formattedBalance = cash.toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
-      let stcr = ``;
       if (scheduleN > 0) {
         scheduleRemanescentes = scheduleN - 1;
         stcr = `<div class="central-plus">
@@ -2983,79 +3071,51 @@ Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointment
     )}"><span><strong class="GreenCard">Local</strong> Scheduling</span></div>
     </div>
     <div class="unionE">
-    <div class="schedule-union">${htmlArray.slice(0, 2).join("")}
-    <!--${stcr}-->
+    <div class="schedule-union">${htmlArray.slice(0, 1).join("")}
+    ${stcr}
     `;
-
       return res.status(200).json({
         tudoCerto: ":>",
         finderData: finder,
         outherData: outherFinder,
         returner: renderHtml,
+        changer: false
       });
     }
-
-    let cash = basicInfos.totalCash / 100;
-    let scheduleRemanescentes = 0;
-    let stcr = ``;
-    const formattedBalance = cash.toLocaleString("pt-BR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    if (scheduleN > 0) {
-      scheduleRemanescentes = scheduleN - 1;
-      stcr = `<div class="central-plus">
-    <div class="label-plus">
-      <p>
-       
-Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointments</strong>
-      </p>
-    </div>
-    <div class="img-plusI">
-      <img src="https://img.icons8.com/?size=100&id=T04N1K6ZbCY8&format=png&color=FFFFFF">
-    </div>
-  </div></div>
-    </div>`;
-    }
-    const renderHtml = `
-    <div class="unionE">
+    
+    if (modulerize.modules[0] == "Project Module"){
+      const haveProject = await projectStarterSchema.find({
+        storeName: finder.storeName
+      }).lean().limit(16)
+      if (haveProject.length == 0){
+        let cash = basicInfos.totalCash / 100;
+        const formattedBalance = cash.toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+        let structure = `<div class="unionE">
       <div class="welcomeDiv"><h1>Welcome back <strong class="consoleWrite">${finder.storeName.replaceAll(
         "/",
         " ",
       )}!</strong></h1><p><strong class="consoleWrite">$</strong>${
         finder.description
-      }</p></div>
-      <div class="columnUnion">
-        <span class="label" style="font-size:0.8em; margin:0 0 2vh 0;">Store opening <strong class="GreenCard">control</strong><strong class="pointer">.</strong></span>
-        <div class="weekOpen">${nextDays.slice(0, 4).join("")}</div>
-        <div class="weekOpen">${nextDays.slice(4, 8).join("")}</div>
-      </div>
-    </div>
-    <div class="unionE" style="margin: 3vh 0;">
-    <div class="dashboardBalance">
-      <p class="test">Your <strong class="GreenCard">balance:</strong></p>
-        <p class="CASH"><strong class="consoleWrite" style="margin:0;">$</strong>${formattedBalance} <img src="https://img.icons8.com/?size=100&id=85969&format=png&color=FFFFFF" alt=""></p>
-    </div>
-    <div class="todayAppointments"><p>Today's appointments:</p>
-    <p> <strong class="GreenCard" style="margin: 1vw;">${scheduleN
-      .toString()
-      .padStart(2, "0")}</strong></p></div>
-    <div class="localSchedule"data-name="${finder.storeName.replaceAll(
-      "/",
-      "_",
-    )}"><span><strong class="GreenCard">Local</strong> Scheduling</span></div>
-    </div>
-    <div class="unionE">
-    <div class="schedule-union">${htmlArray.slice(0, 1).join("")}
-    ${stcr}
-    `;
-
-    return res.status(200).json({
-      tudoCerto: ":>",
-      finderData: finder,
-      outherData: outherFinder,
-      returner: renderHtml,
-    });
+      }</p></div><div> </div><div class="collector"><label for="">Pending <strong class="GreenCard">Collection</strong></label><span>${formattedBalance}<img src="https://img.icons8.com/?size=100&id=Q26Zttz64XM6&format=png&color=000000"></span></div></div><div class="unionE">
+      <div class="chatDeslizante"><img src="https://img.icons8.com/?size=100&id=zCxunYsQKvWt&format=png&color=000000" id="chato"><img src="https://img.icons8.com/?size=100&id=xtzIqx2dFj0C&format=png&color=000000" id="arrow"></div>
+      
+      <div class="projectMeaning"><p><strong class="consoleWrite">#</strong>Select any <strong class="GreenCard">project</strong> for start<strong class="pointer">|</strong></p></div><div class="uploader"><img src="https://img.icons8.com/?size=100&id=UmhTDPAjTqmt&format=png&color=000000"><label for="upzt"><strong class="GreenCard">Drag</strong> or select a file</label><input type="file" name="upzt" id="upzt"></div></div>
+       
+      
+      `
+        return res.status(200).json({
+        tudoCerto: ":>",
+        finderData: finder,
+        returner: structure,
+        changer: true,
+        type: "project",
+        rules: false
+      });
+      }
+    }
   } catch (error) {
     console.error(error);
     return res.status(500).json({
@@ -3228,7 +3288,6 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
       return res.status(404).json({ error: "Not found" });
     }
 
-    
     const moduleSearcher = await storePlan.findOne({
       name: storeData.name,
       email: storeData.email,
@@ -3238,49 +3297,47 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
         error: "Module not finded",
       });
     }
-    
+
     const module = moduleSearcher.modules;
     let htmlArray = [];
     const timeArr = [];
-    
+
     const imgPath = storeData.storeImagePath;
     let priceArray = [];
-     let plansArray = [];
-    
-    
+    let plansArray = [];
+
     let planStcr = ``;
     for (let i = 0; i < module.length; i++) {
       const el = module[i];
 
       let count = 0;
-      
+
       if (el == "Schedule Module") {
         const plansData = await plansSchema
-      .findOne({
-        storeName: realStoreName,
-      })
-      .lean();
-      console.log(plansData);
+          .findOne({
+            storeName: realStoreName,
+          })
+          .lean();
+        console.log(plansData);
         const servicesData = await ServicesCad.find({
-      storeName: realStoreName,
-    }).lean();
-    const serviceName = servicesData.map((doc) => doc.serviceName).flat();
-        retornoSchedule = true
-        let bruhArr = []
-        
+          storeName: realStoreName,
+        }).lean();
+        const serviceName = servicesData.map((doc) => doc.serviceName).flat();
+        retornoSchedule = true;
+        let bruhArr = [];
+
         for (let i = 0; i < servicesData.length; i++) {
-          
           const servicesDoc = servicesData[i];
           const names = servicesDoc.serviceName;
           const desc = servicesDoc.serviceDesc;
           const prices = servicesDoc.servicePrice;
           const imgPath2 = servicesDoc.serviceImagePath;
           const time = servicesDoc.servicesTime;
-          
+
           if (!servicesData || servicesData.length == 0) {
             return res.status(404).json({ error: "Services not found" });
           }
-          
+
           for (let j = 0; j < names.length; j++) {
             let structureS = `
                 <div class="Service">
@@ -3297,42 +3354,41 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
               </button>
                    </div>
         </div>`;
-        
+
             count++;
             priceArray.push(prices[j]);
             timeArr.push(time[j]);
             bruhArr.push(structureS);
           }
         }
-        let bruhjoined = bruhArr.join("")
+        let bruhjoined = bruhArr.join("");
         let strutucture = ``;
-        if(module[0] == "Schedule Module"){
-
-           strutucture = `<div class="BlackTogreen"></div><section class="services-content" id="forScrollPreguiçosos" style="background-image:linear-gradient(to top, transparent, #0423269b);">
+        if (module[0] == "Schedule Module") {
+          strutucture = `<div class="BlackTogreen"></div><section class="services-content" id="forScrollPreguiçosos" style="background-image:linear-gradient(to top, transparent, #0423269b);">
         ${bruhjoined}
-        </section>`
-        }else{
+        </section>`;
+        } else {
           strutucture = `<div class="BlackTogreen"></div><section class="services-content" id="forScrollPreguiçosos" style="background-image:linear-gradient(to bottom, transparent), #0423269b); margin-bottom:0;">
         ${bruhjoined}
-        </section>`
+        </section>`;
         }
-        
-        htmlArray.push(strutucture)
-       
-    if (plansData) {
-      const name = plansData.planOriginalName;
-      const desc = plansData.planDescription;
-      const realName = plansData.planName;
-      const price = plansData.planPrice;
 
-      console.log("EU: \n" + name, desc, realName, price);
-      for (let pd = 0; pd < name.length; pd++) {
-        let priceP = price[pd] / 100;
-        let totalPrice = priceP.toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-        let structure = `
+        htmlArray.push(strutucture);
+
+        if (plansData) {
+          const name = plansData.planOriginalName;
+          const desc = plansData.planDescription;
+          const realName = plansData.planName;
+          const price = plansData.planPrice;
+
+          console.log("EU: \n" + name, desc, realName, price);
+          for (let pd = 0; pd < name.length; pd++) {
+            let priceP = price[pd] / 100;
+            let totalPrice = priceP.toLocaleString("pt-BR", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            });
+            let structure = `
         <div class="Basic Plan ${name[pd].replaceAll(
           " ",
           "-",
@@ -3347,12 +3403,12 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
           </div>
         </div>
         `;
-        plansArray.push(structure);
-      }
-    }
-    
-    if (plansArray.length > 0) {
-      planStcr = `<div id="SBNToService"></div>
+            plansArray.push(structure);
+          }
+        }
+
+        if (plansArray.length > 0) {
+          planStcr = `<div id="SBNToService"></div>
     <section class="Ass-PlanC">
       <div class="Text-Plan" style="opacity: 1">
         <h1>Choose Your <strong class="GreenCard">Plan</strong></h1>
@@ -3361,31 +3417,32 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
         ${plansArray.join("")}
       </div>
     </section>`;
-    }
+        }
       }
       if (el == "Project Module") {
         retornoProject = true;
         const findServices = await ProjectService.findOne({
-          storeName: storeName.replaceAll("_", "/")
-        })
-        if (!findServices){
-          console.log("No findServices")
+          storeName: storeName.replaceAll("_", "/"),
+        });
+        if (!findServices) {
+          console.log("No findServices");
           return res.status(404).json({
-            error: "No findServices"
-          })
+            error: "No findServices",
+          });
         }
         const serviceName = findServices.project_Services.serviceName;
         const imagePath = findServices.project_Services.imagePath;
-        const serviceDescription = findServices.project_Services.serviceDescription;
-        let stcrArr = []
+        const serviceDescription =
+          findServices.project_Services.serviceDescription;
+        let stcrArr = [];
         for (let l = 0; l < serviceName.length; l++) {
-          const sEl= serviceName[l];
+          const sEl = serviceName[l];
           const iEl = imagePath[l];
           const dEl = serviceDescription[l];
           let st = `<div class="dawn-project-categorie-box" id="${sEl}">
            <img src="${iEl}"><span class="dawn-project-categories-span">${dEl}</span>
-            </div>`
-          stcrArr.push(st)
+            </div>`;
+          stcrArr.push(st);
         }
         let structure = `
         <div class="greenToBlack"></div>
@@ -3406,7 +3463,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
       
           </div>
         </div>`;
-        htmlArray.push(structure)
+        htmlArray.push(structure);
       }
     }
     let servicesReturner = htmlArray.join("");
@@ -3490,7 +3547,7 @@ app.get(`/api/store/:storeName`, tokenVerify, async (req, res) => {
       time: timeArr,
     });
   } catch (error) {
-    console.log(error)
+    console.log(error);
     return res.status(500).json({ error: "Server error" });
   }
 });
@@ -7953,7 +8010,7 @@ app.post(
   async (req, res) => {
     const { name, email } = req.user;
     const { description, projectType, storeName } = req.body;
-    console.log(description, projectType, storeName, req.file)
+    console.log(description, projectType, storeName, req.file);
     try {
       if (!req.file) return res.status(400).send("Nenhum arquivo enviado");
 
@@ -7979,7 +8036,7 @@ app.post(
 
       const arquivo = await saveProjectFile(processado, req.file.originalname);
 
-       const creator = await projectDatas.create({
+      const creator = await projectDatas.create({
         name: name,
         email: email,
         storeName: storeName,
@@ -7988,11 +8045,11 @@ app.post(
         file: arquivo,
         code: code,
       });
-      if (creator){
-        console.log("Criado com sucesso")
+      if (creator) {
+        console.log("Criado com sucesso");
         return res.status(200).json({
-          url: "/project/app"
-        })
+          url: "/project/app",
+        });
       }
     } catch (error) {
       console.error("Erro em /project/starter:", error);
@@ -8002,65 +8059,72 @@ app.post(
   },
 );
 app.get("/verify/modules", tokenVerify, async (req, res) => {
-  const {name, email} = req.user;
+  const { name, email } = req.user;
   const verifier = await storePlan.findOne({
     name: name,
     email: email,
-  })
-  if (!verifier){
+  });
+  if (!verifier) {
     return res.status(404).json({
-      url: "/error404"
-    })
+      url: "/error404",
+    });
   }
-  if (verifier.modules[0] == "Schedule Module"){
+  if (verifier.modules[0] == "Schedule Module") {
     return res.status(200).json({
-      url: ""
-    })
+      url: "",
+    });
   }
-  if (verifier.modules[0] == "Project Module"){
+  if (verifier.modules[0] == "Project Module") {
     return res.status(200).json({
-      url: "select"
-    })
+      url: "select",
+    });
   }
 });
-app.post("/project/service/register", tokenVerify, async (req, res) =>{
-  const {name, email} = req.user;
-  const {services, src_s, tips} = req.body;
-  console.log(services, src_s, tips)
+app.post("/project/service/register", tokenVerify, async (req, res) => {
+  const { name, email } = req.user;
+  const { services, src_s, tips } = req.body;
+  console.log(services, src_s, tips);
   try {
     const storeNameFinder = await StoreCad.findOne({
-    name: name,
-    email: email,
-  })
-  if (!storeNameFinder){
-    return res.status(404).json({
-      error: "Loja não registrada",
-      url: "/cad/store"
-    })
-  }
-  const storeName = storeNameFinder.storeName
-  const creator = await ProjectService.create({
-    name: name,
-    email: email,
-    storeName: storeName,
-    project_Services:{
-      serviceName: services,
-      imagePath: src_s,
-      serviceDescription: tips,
+      name: name,
+      email: email,
+    });
+    if (!storeNameFinder) {
+      return res.status(404).json({
+        error: "Loja não registrada",
+        url: "/cad/store",
+      });
     }
-  })
-  if (!creator){
-    return res.status(400).json({error: "Na hr de criar o codigin", url: ""})
-  }
-  return res.status(200).json({url: "/bank/datas"})
+    const storeName = storeNameFinder.storeName;
+    const creator = await ProjectService.create({
+      name: name,
+      email: email,
+      storeName: storeName,
+      project_Services: {
+        serviceName: services,
+        imagePath: src_s,
+        serviceDescription: tips,
+      },
+    });
+    if (!creator) {
+      return res
+        .status(400)
+        .json({ error: "Na hr de criar o codigin", url: "" });
+    }
+    return res.status(200).json({ url: "/bank/datas" });
   } catch (error) {
-    console.log(error)
-    return res.status(500).json({error: error})
+    console.log(error);
+    return res.status(500).json({ error: error });
   }
-})
+});
+app.get("/stores/modules", tokenVerify, async (req, res) => {
+  return res
+    .status(200)
+    .sendFile(path.join(__dirname, "public", "portal.html"));
+});
 app.get("/services/select", tokenVerify, async (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "serviceSelect.html"));
-})
+});
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     return res

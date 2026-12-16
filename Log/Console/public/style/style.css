@@ -4432,3 +4432,107 @@ justify-content: center;
   font-family: var(--fontRoboto);
   margin: 0vh 5vw 8vh 5vw;
 }
+.collector{
+  width: 20vw;
+  height: 25vh;
+  border: 1px solid var(--cor01Esvoaçada);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.collector:hover{
+  background-color: var(--cor03);
+  transform: translate(-3px, -3px);
+}
+.collector img{
+  width: 24px;
+  margin-left: 8px;
+}
+.collector label{
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+}
+.collector span{
+  color: var(--cor05);
+  font-family: var(--fontSpace);
+  font-size: 2.5em;
+}
+.chatDeslizante{
+  width: 10vw;
+  height: 10vh;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  border: 1px solid var(--cor01Esvoaçada);
+  border-radius: 20px;
+  margin-left: 3vw;
+  display: flex;
+  align-items: center;
+  padding-left: 2vw;
+}
+#chato{
+  position: absolute;
+  left: 25%;
+  top: 50%;
+  width: 32px;
+  margin-top: -16px;
+
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-drag: none;
+} 
+#chato:active{
+  cursor: grab;
+}
+
+.chatDeslizante #arrow{
+  width: 24px;
+  position: absolute;
+  left: 50%;
+  margin-top: -10px;
+  top: 50%;
+}
+.chatDeslizante:hover #arrow{
+  opacity: 0;
+}
+.projectMeaning{
+  width: 48vw;
+  height: 10vh;
+  border: 1px solid var(--cor01Esvoaçada);
+  border-radius: 20px;
+  margin-left: 5vw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  font-size: 0.9em;
+}
+.projectMeaning:hover{
+  background-color: var(--cor03);
+}
+.uploader{
+  width: 20vw;
+  margin-left: 3vw;
+  height: 10vh;
+  border: 1px solid var(--cor01Esvoaçada);
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  font-size: 0.9em;
+}
+#upzt{
+  width: 20vw;
+  height: 10vh;
+  position: absolute;
+  opacity: 0;
+}
+.uploader img{
+  width: 32px;
+  margin-right: 1vw;
+}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLIMPUS - Portal</title>
+     <link rel="stylesheet" href="/style/style.css" />
+    <link
+      rel="stylesheet"
+      href="/style/mobile.css"
+      media="screen and (orientation: portrait)"
+    />
+    <link
+      rel="shortcut icon"
+      href="/favicons/favicon.ico"
+      type="image/x-icon"
+    />
+</head>
+<body>
+    <header class="homenav">
+      <div class="consoleImg">
+        <img src="/img/forPlataform.png" alt="" />
+      </div>
+      
+      <a href="/stores/prefs">
+        <div class="account" >
+          <div class="person exclude" id="people">
+            <img
+              src="https://img.icons8.com/?size=100&id=vsytJ3xnwHiU&format=png&color=000000"
+              alt=""
+            />
+          </div>
+      </a>
+        <a href="/stripeDashBoard">
+          <div class="settings" id="sett">
+            <img
+              src="https://img.icons8.com/?size=100&id=A9nOAnJ2jaji&format=png&color=000000"
+              alt=""
+            />
+          </div>
+        </a>
+        <a href="/stores/del"  style="margin-left: 1vw;">
+        <div class="person" class="burguerButton"><img src="https://img.icons8.com/?size=100&id=jU3MsLy8ZfRH&format=png&color=000000" alt=""></div>
+      </a>
+      </div>
+    </header>
+
+    <section class="userPOV">
+      <aside class="leftBar">
+        <div class="divAndYourLabel">
+          <div id="store" class="itens" title="store">
+            <img
+              src="https://img.icons8.com/?size=100&id=7WXIp2PWYSPH&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Home</p>
+        </div>
+        <div class="divAndYourLabel">
+          <div id="analitics" class="itens" title="Your Schedules">
+            <img
+              src="https://img.icons8.com/?size=100&id=347kHtuzKeTA&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Analytics</p>
+        </div>
+        <div class="divAndYourLabel">
+          <div id="clientArea" class="itens" title="Your Treatments">
+            <img
+              src="https://img.icons8.com/?size=100&id=MSnDZvD1cWzO&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Schedules</p>
+        </div>
+        <div class="divAndYourLabel">
+          <div id="plansinapp" class="itens" title="Yours Plans in Stores">
+            <img
+              src="https://img.icons8.com/?size=100&id=sZcClXgC8afe&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Plans</p>
+        </div>
+        <div class="divAndYourLabel">
+          <div id="services" class="itens" title="Your Project">
+            <img
+              src="https://img.icons8.com/?size=100&id=b6eLSBnQN1Xl&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Pref.</p>
+        </div>
+        <div class="divAndYourLabel exclude">
+          <div id="delete" class="itenSelected itens" title="Your Project">
+            <img
+              src="https://img.icons8.com/?size=100&id=flK6uLX9AUlc&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Portal</p>
+        </div>
+      </aside>
+
+      <main class="infoContent">
+        <div id="loading"></div>
+
+        <div class="content">
+          <div class="store-content"></div>
+        </div>
+      </main>
+    </section>
+</body>
+<script>
+    window.addEventListener("load", async () => {
+        function render(el) {
+        const element = document.createElement("div");
+        element.classList.add("scheduleData");
+        element.innerHTML = el;
+        return element;
+      }
+      const load = document.querySelector("#loading");
+      const content = document.querySelector(".content");
+      const plans = document.querySelector("#plansinapp");
+      const client = document.querySelector("#clientArea");
+      client.addEventListener("click", () => {
+        window.location.href = "/client/schedules"
+      })
+      plans.addEventListener("click", () => {
+        window.location.href = "/store-plans";
+      });
+      const analitics = document.querySelector("#analitics");
+      analitics.addEventListener("click", () => {
+        window.location.href = "/stores/analitics";
+      })
+      const prefs = document.querySelector("#services")
+      prefs.addEventListener("click", () => {
+        window.location.href = '/stores/prefs'
+      })
+      const obsoleto = document.querySelector("#store")
+      obsoleto.addEventListener("click", () => {
+        window.location.href = '/stores/home'
+      })
+    })
+</script>
+</html>

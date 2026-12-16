@@ -95,11 +95,11 @@
         <div class="divAndYourLabel exclude">
           <div id="delete" class="itens" title="Your Project">
             <img
-              src="https://img.icons8.com/?size=100&id=jU3MsLy8ZfRH&format=png&color=000000"
+              src="https://img.icons8.com/?size=100&id=flK6uLX9AUlc&format=png&color=000000"
               alt=""
             />
           </div>
-          <p>Obsolence</p>
+          <p>Portal</p>
         </div>
       </aside>
 
@@ -141,7 +141,7 @@
       })
       const obsoleto = document.querySelector("#delete")
       obsoleto.addEventListener("click", () => {
-        window.location.href = '/stores/del'
+        window.location.href = '/stores/modules'
       })
       
       const storeData = document.querySelector(".store-content");
@@ -172,10 +172,21 @@
         const data = await req.json();
         storeData.appendChild(render(data.returner));
        
-        
-        const dataSchedule = document.querySelectorAll(".schedule-data");
         load.style.opacity = "0";
         content.style.opacity = "1";
+        if (!data.changer){
+          const dataSchedule = document.querySelectorAll(".schedule-data");
+         const cashImg = document.querySelector(".CASH img")
+         cashImg.addEventListener("click", () => {
+           window.location.href = `/store-bank`
+         })
+         const localBtn = document.querySelector(".localSchedule");
+        console.log(localBtn);
+        localBtn.addEventListener("click", () => {
+          const data_name = localBtn.getAttribute("data-name");
+          window.location.href = `/store/:${data_name}`;
+        });
+        
         const apoitBtn = document.querySelectorAll(".confirm");
         const deleter = document.querySelectorAll(".delete");
         deleter.forEach((el, i) => {
@@ -273,26 +284,135 @@
             }
           });
         });
+        }
+        if (data.type == "project" && rules == false){
+          const deslizador = document.querySelector(".chatDeslizante")
+          const img = document.querySelector("#chato")
+          const arrow = document.querySelector("#arrow")
+          const projectM = document.querySelector(".projectMeaning");
+          projectM.addEventListener("click", () => {
+           window.location.href = "/stores/select/project"
+          })
+          let arrasto = null;
+
+document.addEventListener("pointerdown", (e) => {
+  const chato = e.target.closest("#chato");
+  if (!chato) return;
+  deslizador.style.backgroundColor = "transparent"
+  e.preventDefault();
+  chato.classList.remove("solto");
+  chato.setPointerCapture(e.pointerId);
+  
+  arrasto = {
+    chato,
+    inicioX: e.clientX,
+    xInicial: Number(chato.dataset.x || 0),
+  };
+});
+
+document.addEventListener("pointermove", (e) => {
+  if (!arrasto) return;
+  deslizador.style.backgroundColor = "#238c6e"
+  const { chato, inicioX, xInicial } = arrasto;
+  const limite = chato.parentElement.clientWidth - chato.offsetWidth;
+  const x = Math.min(Math.max(xInicial + (e.clientX - inicioX), 0), limite);
+
+  chato.dataset.x = x;
+  chato.style.transform = `translateX(${x}px)`;
+});
+
+function finalizarArrasto() {
+  if (!arrasto) return;
+  const body = document.querySelector("body")
+  const { chato } = arrasto;
+  arrasto = null;
+
+  const limite = chato.parentElement.clientWidth - chato.offsetWidth;
+  const x = Number(chato.dataset.x || 0);
+
+  if (x >= limite * 0.9) {
+    // Chegou no fim: confirma a ação
+    chato.dataset.x = limite;
+    chato.style.transform = `translateX(${limite}px)`;
+    console.log("deslizou até o fim");
+    arrow.style.opacity = "0"
+      body.style.opacity = "0"
+    setTimeout(() => {
+      body.style.opacity = "1"
+    },10)
+    window.location.href = "/stores/select/project"
+  } else {
+    // Não chegou: volta para o início
+    deslizador.style.backgroundColor = "transparent"
+    chato.classList.add("solto");
+    chato.dataset.x = 0;
+    chato.style.transform = "translateX(0px)";
+  }
+}
+
+document.addEventListener("pointerup", finalizarArrasto);
+document.addEventListener("pointercancel", finalizarArrasto);
+  const imager = document.querySelector(".uploader");
+  const fileContent = document.querySelector("#upzt");
+  const fileInput = document.querySelector("#upzt");
+  let selectedFile = null;
+  imager.addEventListener("dragover", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            });
+            imager.addEventListener("drop", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const files = e.dataTransfer.files;
+              if (files.length > 0) {
+                handleFiles(files[0]);
+              }
+            });
+            fileInput.addEventListener("change", (e) => {
+              if (e.target.files.length > 0) {
+                handleFiles(e.target.files[0]);
+              }
+            });
+
+            function handleDrop(e) {
+              const dt = e.dataTransfer;
+              const files = dt.files;
+              if (files.length > 0) {
+                handleFiles(files[0]);
+              }
+            }
+            function handleFiles(files) {
+              selectedFile = files;
+              console.log(selectedFile);
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                imager.innerHTML = `<label>${selectedFile.name}</label>
+            <input
+              type="file"
+              name="filezinho"
+              id="filezinho"
+              accept="image/*"
+            />`;
+                imager.style.backgroundColor = "#262526";
+                const newInput = imager.querySelector("#filezinho");
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(selectedFile);
+                newInput.files = dataTransfer.files;
+              };
+              reader.readAsDataURL(files);
+            }
+        }
         const central_plus = document.querySelector(".central-plus");
         if (central_plus){
           central_plus.addEventListener("click", () => {
           window.location.href = "/pay/plans";
         });
         }
-        // const cashImg = document.querySelector(".CASH img")
-        // cashImg.addEventListener("click", () => {
-        //   window.location.href = `/store-bank`
-        // })
-         const localBtn = document.querySelector(".localSchedule");
-        console.log(localBtn);
-        localBtn.addEventListener("click", () => {
-          const data_name = localBtn.getAttribute("data-name");
-          window.location.href = `/store/:${data_name}`;
-        });
         
         
       }
       
     });
+
   </script>
 </html>
