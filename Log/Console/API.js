@@ -41,9 +41,11 @@ import { promisify } from "util";
 import { fileTypeFromFile } from "file-type";
 import ffmpegPath from "ffmpeg-static";
 import projectDatas from "./projectStarterSchema.js";
-import { createReadStream } from "fs";
+import { createReadStream, existsSync, fsync } from "fs";
 import ProjectService from "./ProjectService.js";
 import projectStarterSchema from "./projectStarterSchema.js";
+import { emitKeypressEvents } from "readline";
+
 
 dotenv.config();
 
@@ -3084,10 +3086,12 @@ Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointment
     }
     
     if (modulerize.modules[0] == "Project Module"){
-      const haveProject = await projectStarterSchema.find({
-        storeName: finder.storeName
-      }).lean().limit(16)
-      if (haveProject.length == 0){
+      const haveProject = await projectStarterSchema.findOne({
+        storeName: finder.storeName.replaceAll("/", " "),
+        storeAccept: true,
+        clientAccept: true,
+      })
+      if (!haveProject){
         let cash = basicInfos.totalCash / 100;
         const formattedBalance = cash.toLocaleString("pt-BR", {
           minimumFractionDigits: 2,
@@ -3114,6 +3118,8 @@ Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointment
         type: "project",
         rules: false
       });
+      }else{
+        //Continuar amanhã pq vc tem que ir lavar vasilhar
       }
     }
   } catch (error) {
@@ -8035,7 +8041,8 @@ app.post(
       }
 
       const arquivo = await saveProjectFile(processado, req.file.originalname);
-
+      const date = new Date()
+      const day = date.getTime()
       const creator = await projectDatas.create({
         name: name,
         email: email,
@@ -8044,6 +8051,12 @@ app.post(
         projectType: projectType,
         file: arquivo,
         code: code,
+        starterDay: day,
+        term: null,
+        percentOfConclusion: 0,
+        clientAccept: false,
+        storeAccept: false,
+        storePrice: 0
       });
       if (creator) {
         console.log("Criado com sucesso");
@@ -8122,9 +8135,138 @@ app.get("/stores/modules", tokenVerify, async (req, res) => {
     .status(200)
     .sendFile(path.join(__dirname, "public", "portal.html"));
 });
-app.get("/services/select", tokenVerify, async (req, res) => {
+app.get("/client/project", tokenVerify, async (req, res) => {
   return res.sendFile(path.join(__dirname, "public", "serviceSelect.html"));
 });
+app.get("/client/area/project", tokenVerify, async (req, res) => {
+  return res.sendFile(path.join(__dirname, "public", "selectProject.html"))
+})
+app.get("/return/project", tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  try {
+    const storeName = await StoreCad.findOne({
+      name: name,
+      email: email
+    })
+    if (!storeName){
+      return res.status(404).json({
+        error: "Vc nem tem loja, que merda e essa"
+      })
+    }
+    let HtmlArr = []
+    console.log(storeName.storeName)
+    const projectfinder = await projectDatas.find({
+      storeName: storeName.storeName.replaceAll("/", " ")
+    }).lean().limit(64)
+    if (projectfinder.length === 0){
+      let structure = `<div class="notAllowed">
+  <div class="call-action">
+    <h1 class="call-h1">
+      Your don't have  <strong class="GreenCard">projects</strong><strong class="pointer">.</strong>
+    </h1>
+    <p class="call-p">You don't have any projects for now; check back later.</p>
+  </div>
+</div>`
+       return res.status(200).json({
+        stcr: structure
+       })
+    }else{
+      const serviceFinder = await ProjectService.findOne({
+        name: name,
+        email: email,
+        storeName: storeName.storeName
+      })
+      if (!serviceFinder){
+        return res.status(404).json({
+          error: "cacete vc n tem nada tambem"
+        })
+      }
+      for (let i = 0; i < projectfinder.length; i++) {
+      const el = projectfinder[i];
+      const indexer = serviceFinder.project_Services.serviceName.indexOf(el.projectType, 0)
+      const imgPath = serviceFinder.project_Services.imagePath[indexer]
+      let stcr = `<div class="project-box"><div class="prettypart"><div class="col-part"><h1>${el.name.trim()}</h1><span>${el.email}<img src="${imgPath}" id="prettypart-type"></span></div> <img src="https://img.icons8.com/?size=100&id=pg8dtTwcHi4U&format=png&color=000000"></div> <div class="uglypart"><div class="ugly-left">${el.description}</div><div class="ugly-right"><span><strong class="consoleWrite">//</strong>${serviceFinder.project_Services.serviceDescription[indexer]}</span><div class="donwloader" data-id="${el._id}" data-archive="${el.file.fileName}"><img src="https://img.icons8.com/?size=100&id=aOfOLh9RPgXM&format=png&color=000000" alt="" >Download the attached file</div><div class="orcamentoDiv"><form action="/call/accept/client" method="POST">
+        <h1 class="labelH1"><strong class="consoleWrite">$$</strong>Get a quote <strong class="pointer">.</strong></h1><input type="text" id="quote" name="quote" placeholder="0.000,00"><h1 class="labelH1"><strong class="consoleWrite">%</strong>Select an end <strong class="consoleWrite">projection</strong></h1><input type="text" id="data" name="data" placeholder="00/00/0000"  maxlength="10"> <input type="text" name="ghost" id="ghost" value="${el.code}"><button class="dawn-project-description-button" style="margin-left: 5vw; width: 21vw;">Accept & Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button>
+      </form></div></div></div></div>`
+        HtmlArr.push(stcr)
+      }
+      return res.status(200).json({
+        stcr: HtmlArr.join("")
+      })
+    }
+  } catch (error) {
+    onsole.error("Erro em /return/project:", error);
+    return res.status(500).json({ error: "Erro ao buscar projetos" });
+  }
+})
+app.get("/project/download/:id", tokenVerify, async (req, res) => {
+  const { name, email } = req.user;
+  const { id } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).send("ID inválido");
+  }
+
+  try {
+    const store = await StoreCad.findOne({ name, email }).lean();
+    if (!store) return res.status(404).send("Loja não encontrada");
+
+    const projeto = await projectDatas
+      .findOne({ _id: id, storeName: store.storeName.replaceAll("/", " ") })
+      .lean();
+    if (!projeto) return res.status(404).send("Projeto não encontrado");
+
+    const caminho = typeof projeto.file === "string" ? projeto.file : path.join(PROJECT_ARCHIVE_UPLOAD_ROOT, path.basename(projeto.file.fileName));;
+    if (!caminho) return res.status(500).send("Arquivo sem caminho salvo");
+
+    const absoluto = path.resolve(caminho);
+if (!existsSync(absoluto)) {
+  console.error("Arquivo não encontrado no disco:", absoluto);
+  return res.status(404).send("Arquivo não existe no servidor");
+}
+
+    const nome = projeto.file?.originalName || path.basename(absoluto);
+    return res.download(absoluto, nome, (err) => {
+      if (err && !res.headersSent) res.status(500).send("Erro ao baixar");
+    });
+  } catch (error) {
+    console.error("Erro em /project/download:", error);
+    return res.status(500).send("Erro ao baixar o arquivo");
+  }
+});
+app.post("/call/accept/client", tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  const {quote, data, ghost} = req.body;
+  console.log(name, quote, email, data, ghost);
+  const realNumber = quote.replace(/[R$.,]/g, "")
+  const finalQuote = parseInt(realNumber, 10)
+  console.log(realNumber)
+  try {
+    const verifyMyStore = await StoreCad.findOne({
+      name: name,
+      email: email
+    })
+    if (!verifyMyStore){
+       return res.redirect("/client/area/project")
+    }
+    const projectChanger = await projectDatas.findOneAndUpdate({
+      storeName: verifyMyStore.storeName.replaceAll("/", " "),
+      code: ghost
+    }, {
+      term: data,
+      percentOfConclusion: 0,
+      clientAccept: false,
+      storeAccept: true,
+      storePrice: finalQuote
+    })
+    if (projectChanger){
+      return res.redirect("/stores/home")
+    }
+  } catch (error) {
+    console.log(error)
+    return res.status(500).json({error: error})
+  }
+})
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     return res

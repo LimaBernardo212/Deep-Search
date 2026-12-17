@@ -65,14 +65,14 @@
           </div>
           <p>Analytics</p>
         </div>
-        <div class="divAndYourLabel">
+        <div class="divAndYourLabel" id="specialDivLabel1">
           <div id="clientArea" class="itens" title="Your Treatments">
             <img
               src="https://img.icons8.com/?size=100&id=MSnDZvD1cWzO&format=png&color=000000"
               alt=""
             />
           </div>
-          <p>Schedules</p>
+          <p>Clients</p>
         </div>
         <div class="divAndYourLabel">
           <div id="plansinapp" class="itens" title="Yours Plans in Stores">
@@ -128,9 +128,7 @@
       client.addEventListener("click", () => {
         window.location.href = "/client/schedules"
       })
-      plans.addEventListener("click", () => {
-        window.location.href = "/store-plans";
-      });
+      
       const analitics = document.querySelector("#analitics");
       analitics.addEventListener("click", () => {
         window.location.href = "/stores/analitics";
@@ -174,7 +172,27 @@
        
         load.style.opacity = "0";
         content.style.opacity = "1";
+        
         if (!data.changer){
+        plans.addEventListener("click", () => {
+        window.location.href = "/store-plans";
+      });
+      client.addEventListener("click", () => {
+        window.location.href = "/client/schedule"
+      })
+      
+      const analitics = document.querySelector("#analitics");
+      analitics.addEventListener("click", () => {
+        window.location.href = "/stores/analitics";
+      })
+      const prefs = document.querySelector("#services")
+      prefs.addEventListener("click", () => {
+        window.location.href = '/stores/prefs'
+      })
+      const obsoleto = document.querySelector("#delete")
+      obsoleto.addEventListener("click", () => {
+        window.location.href = '/stores/modules'
+      })
           const dataSchedule = document.querySelectorAll(".schedule-data");
          const cashImg = document.querySelector(".CASH img")
          cashImg.addEventListener("click", () => {
@@ -285,13 +303,15 @@
           });
         });
         }
-        if (data.type == "project" && rules == false){
+        
+        if (data.type == "project" && data.rules == false){
           const deslizador = document.querySelector(".chatDeslizante")
           const img = document.querySelector("#chato")
           const arrow = document.querySelector("#arrow")
           const projectM = document.querySelector(".projectMeaning");
+          plans.classList.add("itenSelectedObsolence")
           projectM.addEventListener("click", () => {
-           window.location.href = "/stores/select/project"
+           window.location.href = "/client/area/project"
           })
           let arrasto = null;
 
@@ -340,7 +360,7 @@ function finalizarArrasto() {
     setTimeout(() => {
       body.style.opacity = "1"
     },10)
-    window.location.href = "/stores/select/project"
+    window.location.href = "/client/area/project"
   } else {
     // Não chegou: volta para o início
     deslizador.style.backgroundColor = "transparent"
@@ -401,6 +421,22 @@ document.addEventListener("pointercancel", finalizarArrasto);
               };
               reader.readAsDataURL(files);
             }
+             client.addEventListener("click", () => {
+        window.location.href = "/client/area/project"
+      })
+      
+      const analitics = document.querySelector("#analitics");
+      analitics.addEventListener("click", () => {
+        window.location.href = "/stores/analitics";
+      })
+      const prefs = document.querySelector("#services")
+      prefs.addEventListener("click", () => {
+        window.location.href = '/stores/prefs'
+      })
+      const obsoleto = document.querySelector("#delete")
+      obsoleto.addEventListener("click", () => {
+        window.location.href = '/stores/modules'
+      })
         }
         const central_plus = document.querySelector(".central-plus");
         if (central_plus){

@@ -1069,7 +1069,6 @@ main.infoContent {
     opacity: 0;
     margin: 0;
     width: 96vw;
-    
     display: flex;
     flex-direction: column;
     min-height: 92vh;
@@ -4526,6 +4525,9 @@ justify-content: center;
   font-family: var(--fontRoboto);
   font-size: 0.9em;
 }
+.uploader:hover{
+  background-color: var(--cor03);
+}
 #upzt{
   width: 20vw;
   height: 10vh;
@@ -4535,4 +4537,130 @@ justify-content: center;
 .uploader img{
   width: 32px;
   margin-right: 1vw;
+}
+.project-box{
+  transition: background-color 0.3s;
+  width: 85vw;
+  height: 15vh;
+  border: 1px solid var(--cor01Esvoaçada);
+  border-radius: 20px;
+  margin: 2vh 5vw 5vh 5vw;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.project-box:hover{
+  background-color: var(--cor03);
+}
+.prettypart{
+  display: flex;
+  margin-top: 3vh;
+  align-items: center;
+  width: 83vw;
+  justify-content: space-between;
+  z-index: 1;
+}
+#prettypart-type{
+  width: 24px;
+  margin-left: 1vw;
+}
+.col-part h1{
+  font-size: 2em;
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  margin-left: 2vw;
+}
+.col-part span{
+  color: var(--cor05Esvoaçada);
+  font-size: 0.8em;
+  margin-left: 4vw;
+  display: flex;
+  align-items: center;
+}
+.prettypart img{
+  width: 32px;
+}
+.uglypart{
+  width: 85vw;
+  transition: opacity 0.3s;
+  opacity: 0;
+  min-height: 50vh;
+
+  border-top: none;
+  background-color: var(--cor03);
+  padding: 20px 0;
+  margin: -5vh 0vh 5vh 0vh;
+  border-radius: 0 0 20px 20px;
+  display: flex;
+  z-index: 0;
+  align-items: center;
+}
+.project-box.is-open {
+  height: auto;
+  background-color: #262526;
+}
+.project-box.is-open .uglypart {
+  display: flex;
+  opacity: 1;
+}
+.ugly-left{
+  width: 40vw;
+  border-right: 1px solid var(--cor01Esvoaçada);
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  font-size: 0.9em;
+  padding: 2vw;
+}
+.ugly-right span{
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  margin-left: 5vw;
+}
+.donwloader{
+  border: 1px solid var(--cor01Esvoaçada);
+  width: 20vw;
+  height: 7vh;
+  margin: 3vh 5vw;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  font-size: 0.9em;
+}
+.donwloader img{
+  width: 32px;
+  margin-right: 0.5vw;
+}
+.donwloader:hover{
+  transform: translate(-3px, -3px);
+  background-color: var(--cor04);
+  cursor: pointer;
+}
+.labelH1{
+  color: var(--cor05);
+  font-family: var(--fontRoboto);
+  font-size: 1.5em;
+  margin-left: 3vw;
+}
+#data,#quote{
+  background-color: var(--cor00);
+  border: 1px solid var(--cor01Esvoaçada);
+  width: 20vw;
+  height: 3vh;
+  border-radius: 10px;
+  margin: 2vh 5vw;
+  color: var(--cor05);
+  font-family: var(--fontSpace);
+  padding: 5px;
+}
+#data:focus, #quote:focus{
+  background-color: var(--cor04);
+  outline: none;
+  transform: translate(-3px, -3px);
+}
+#ghost{
+  opacity: 0;
+  display: none;
 }

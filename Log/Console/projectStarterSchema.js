@@ -12,5 +12,11 @@ const projectDatas = new mongoose.Schema({
   code: String,
   projectType: String,
   description: String,
+  starterDay: String,
+  term: String,
+  percentOfConclusion: Number,
+  clientAccept: Boolean,
+  storeAccept: Boolean,
+  storePrice: Number
 });
 export default mongoose.model("project-datas", projectDatas);
