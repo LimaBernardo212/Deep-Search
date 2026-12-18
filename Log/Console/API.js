@@ -45,6 +45,7 @@ import { createReadStream, existsSync, fsync } from "fs";
 import ProjectService from "./ProjectService.js";
 import projectStarterSchema from "./projectStarterSchema.js";
 import { emitKeypressEvents } from "readline";
+import projectControl from "./projectVersionControl.js";
 
 
 dotenv.config();
@@ -3090,6 +3091,7 @@ Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointment
         storeName: finder.storeName.replaceAll("/", " "),
         storeAccept: true,
         clientAccept: true,
+        finished: false
       })
       if (!haveProject){
         let cash = basicInfos.totalCash / 100;
@@ -3106,10 +3108,11 @@ Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointment
       }</p></div><div> </div><div class="collector"><label for="">Pending <strong class="GreenCard">Collection</strong></label><span>${formattedBalance}<img src="https://img.icons8.com/?size=100&id=Q26Zttz64XM6&format=png&color=000000"></span></div></div><div class="unionE">
       <div class="chatDeslizante"><img src="https://img.icons8.com/?size=100&id=zCxunYsQKvWt&format=png&color=000000" id="chato"><img src="https://img.icons8.com/?size=100&id=xtzIqx2dFj0C&format=png&color=000000" id="arrow"></div>
       
-      <div class="projectMeaning"><p><strong class="consoleWrite">#</strong>Select any <strong class="GreenCard">project</strong> for start<strong class="pointer">|</strong></p></div><div class="uploader"><img src="https://img.icons8.com/?size=100&id=UmhTDPAjTqmt&format=png&color=000000"><label for="upzt"><strong class="GreenCard">Drag</strong> or select a file</label><input type="file" name="upzt" id="upzt"></div></div>
+      <div class="projectMeaning"><p><strong class="consoleWrite">#</strong>Select any <strong class="GreenCard">project</strong> for start<strong class="pointer">|</strong></p></div></div>
        
       
       `
+      /*<div class="uploader"><img src="https://img.icons8.com/?size=100&id=UmhTDPAjTqmt&format=png&color=000000"><label for="upzt"><strong class="GreenCard">Drag</strong> or select a file</label><input type="file" name="upzt" id="upzt"></div> */
         return res.status(200).json({
         tudoCerto: ":>",
         finderData: finder,
@@ -3119,7 +3122,38 @@ Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointment
         rules: false
       });
       }else{
-        //Continuar amanhã pq vc tem que ir lavar vasilhar
+        let cash = basicInfos.totalCash / 100;
+        const formattedBalance = cash.toLocaleString("pt-BR", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+        let porcento = 0;
+        let perArr = [];
+        while (porcento < haveProject.percentOfConclusion) {
+          let stcr = `<div class="percentBlock">/</div>`
+          perArr.push(stcr);
+          porcento += 1;
+          if (porcento > 100){
+            break
+          }
+        }
+        let structure = `<div class="unionE">
+      <div class="welcomeDiv"><h1>Welcome back <strong class="consoleWrite">${finder.storeName.replaceAll(
+        "/",
+        " ",
+      )}!</strong></h1><p><strong class="consoleWrite">$</strong>${
+        finder.description
+      }</p></div><div> </div><div class="collector"><label for="">Pending <strong class="GreenCard">Collection</strong></label><span>${formattedBalance}<img src="https://img.icons8.com/?size=100&id=Q26Zttz64XM6&format=png&color=000000"></span></div></div><div class="unionE">
+      <div class="chatDeslizante"><img src="https://img.icons8.com/?size=100&id=zCxunYsQKvWt&format=png&color=000000" id="chato"><img src="https://img.icons8.com/?size=100&id=xtzIqx2dFj0C&format=png&color=000000" id="arrow"></div>
+      <div class="projectMeaning"><div class="steps">${perArr.join("")}</div><form action="/percent/updt" method="POST"><input type="text" id="percenter" name="percenter" value="${haveProject.percentOfConclusion}%"></form></div></div><div class="unionE"><form action="/new/version/project:${haveProject.code}" class="upsideDown"><textArea placeholder="Describe your work..." class="Describer"></textArea><div class="columnE"><div class="uploader"><img src="https://img.icons8.com/?size=100&id=UmhTDPAjTqmt&format=png&color=000000"><label for="upzt"><strong class="GreenCard">Drag</strong> or select a file</label><input type="file" name="upzt" id="upzt"></div><div class="unionE"><input type="text" name="version" id="version" class="twins" placeholder="Version - Ex: 1.0"></div><button class="dawn-project-description-button" style="margin-left: 3vw; width: 35vw;">Accept & Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button></div></form></div>`
+      return res.status(200).json({
+        tudoCerto: ":>",
+        finderData: finder,
+        returner: structure,
+        changer: true,
+        type: "project",
+        rules: true
+      });
       }
     }
   } catch (error) {
@@ -8017,30 +8051,18 @@ app.post(
     const { name, email } = req.user;
     const { description, projectType, storeName } = req.body;
     console.log(description, projectType, storeName, req.file);
+    let code = ""
     try {
-      if (!req.file) return res.status(400).send("Nenhum arquivo enviado");
-
-      if (!description?.trim() || !projectType) {
-        await fs.unlink(req.file.path).catch(() => {});
-        return res.status(400).send("Descrição ou categoria faltando");
-      }
-
-      const processado = await compressUpload(req.file);
+      if (req.file){
+        const processado = await compressUpload(req.file);
       if (processado.compressed) await fs.unlink(req.file.path);
 
       const fileHash = await hashArquivo(processado.path);
-      const code = crypto
+       code = crypto
         .createHash("sha256")
         .update(`${fileHash}|${projectType}|${storeName}|${description}`)
         .digest("hex");
-
-      const jaExiste = await projectDatas.findOne({ code });
-      if (jaExiste) {
-        await fs.unlink(processado.path).catch(() => {});
-        return res.status(400).send("Já existe um projeto igual enviado");
-      }
-
-      const arquivo = await saveProjectFile(processado, req.file.originalname);
+        const arquivo = await saveProjectFile(processado, req.file.originalname);
       const date = new Date()
       const day = date.getTime()
       const creator = await projectDatas.create({
@@ -8056,7 +8078,38 @@ app.post(
         percentOfConclusion: 0,
         clientAccept: false,
         storeAccept: false,
-        storePrice: 0
+        storePrice: 0,
+        finished: false,
+      });
+      if (creator) {
+        console.log("Criado com sucesso");
+        return res.status(200).json({
+          url: "/project/app",
+        });
+      } 
+      }
+      
+      const date = new Date()
+      const day = date.getTime()
+      code = crypto
+        .createHash("sha256")
+        .update(`${day}|${projectType}|${storeName}|${description}`)
+        .digest("hex");
+      const creator = await projectDatas.create({
+        name: name,
+        email: email,
+        storeName: storeName,
+        description: description,
+        projectType: projectType,
+        file: [],
+        code: code,
+        starterDay: day,
+        term: null,
+        percentOfConclusion: 0,
+        clientAccept: false,
+        storeAccept: false,
+        storePrice: 0,
+        finished: false,
       });
       if (creator) {
         console.log("Criado com sucesso");
@@ -8156,7 +8209,8 @@ app.get("/return/project", tokenVerify, async (req, res) => {
     let HtmlArr = []
     console.log(storeName.storeName)
     const projectfinder = await projectDatas.find({
-      storeName: storeName.storeName.replaceAll("/", " ")
+      storeName: storeName.storeName.replaceAll("/", " "),
+      finished: false
     }).lean().limit(64)
     if (projectfinder.length === 0){
       let structure = `<div class="notAllowed">
@@ -8185,17 +8239,36 @@ app.get("/return/project", tokenVerify, async (req, res) => {
       const el = projectfinder[i];
       const indexer = serviceFinder.project_Services.serviceName.indexOf(el.projectType, 0)
       const imgPath = serviceFinder.project_Services.imagePath[indexer]
-      let stcr = `<div class="project-box"><div class="prettypart"><div class="col-part"><h1>${el.name.trim()}</h1><span>${el.email}<img src="${imgPath}" id="prettypart-type"></span></div> <img src="https://img.icons8.com/?size=100&id=pg8dtTwcHi4U&format=png&color=000000"></div> <div class="uglypart"><div class="ugly-left">${el.description}</div><div class="ugly-right"><span><strong class="consoleWrite">//</strong>${serviceFinder.project_Services.serviceDescription[indexer]}</span><div class="donwloader" data-id="${el._id}" data-archive="${el.file.fileName}"><img src="https://img.icons8.com/?size=100&id=aOfOLh9RPgXM&format=png&color=000000" alt="" >Download the attached file</div><div class="orcamentoDiv"><form action="/call/accept/client" method="POST">
+      if (el.storeAccept && el.clientAccept){
+        let down = ``
+        if (el.file){
+          down = `<div class="donwloader" data-id="${el._id}" data-archive="${el.file.fileName}"><img src="https://img.icons8.com/?size=100&id=aOfOLh9RPgXM&format=png&color=000000" alt="" >Download the attached file</div>`
+        }else{
+          down = `<div class="donwloaderN" data-id="${el._id}" data-archive=""><img src="https://img.icons8.com/?size=100&id=l3Hk0VCR4oNJ&format=png&color=000000" alt="" >Don't have project to download</div>`
+        }
+        let stcr = `<div class="project-box project-processed"><div class="prettypart"><div class="col-part"><h1>${el.name.trim()}</h1><span>${el.email}<img src="${imgPath}" id="prettypart-type"></span></div> </div> <div class="uglypart"><div class="ugly-left">${el.description}</div><div class="ugly-right"><span><strong class="consoleWrite">//</strong>${serviceFinder.project_Services.serviceDescription[indexer]}</span>${down}<div class="orcamentoDiv"><form action="/call/change/project" method="POST">
+        <h1 class="labelH1"><strong class="consoleWrite">%</strong>Change your end <strong class="consoleWrite">projection</strong></h1><input type="text" id="data" name="data" placeholder="00/00/0000"  maxlength="10"> <input type="text" name="ghost" id="ghost" value="${el.code}"><button class="dawn-project-description-button" style="margin-left: 5vw; width: 21vw;">Accept & Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button>
+      </form></div></div></div></div>`
+        HtmlArr.push(stcr)
+      }else{
+         let down = ``
+        if (el.file){
+          down = `<div class="donwloader" data-id="${el._id}" data-archive="${el.file.fileName}"><img src="https://img.icons8.com/?size=100&id=aOfOLh9RPgXM&format=png&color=000000" alt="" >Download the attached file</div>`
+        }else{
+          down = `<div class="donwloaderN" data-id="${el._id}" data-archive=""><img src="https://img.icons8.com/?size=100&id=l3Hk0VCR4oNJ&format=png&color=000000" alt="" >Don't have project to download</div>`
+        }
+        let stcr = `<div class="project-box"><div class="prettypart"><div class="col-part"><h1>${el.name.trim()}</h1><span>${el.email}<img src="${imgPath}" id="prettypart-type"></span></div> </div> <div class="uglypart"><div class="ugly-left">${el.description}</div><div class="ugly-right"><span><strong class="consoleWrite">//</strong>${serviceFinder.project_Services.serviceDescription[indexer]}</span>${down}<div class="orcamentoDiv"><form action="/call/accept/client" method="POST">
         <h1 class="labelH1"><strong class="consoleWrite">$$</strong>Get a quote <strong class="pointer">.</strong></h1><input type="text" id="quote" name="quote" placeholder="0.000,00"><h1 class="labelH1"><strong class="consoleWrite">%</strong>Select an end <strong class="consoleWrite">projection</strong></h1><input type="text" id="data" name="data" placeholder="00/00/0000"  maxlength="10"> <input type="text" name="ghost" id="ghost" value="${el.code}"><button class="dawn-project-description-button" style="margin-left: 5vw; width: 21vw;">Accept & Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button>
       </form></div></div></div></div>`
         HtmlArr.push(stcr)
+      }
       }
       return res.status(200).json({
         stcr: HtmlArr.join("")
       })
     }
   } catch (error) {
-    onsole.error("Erro em /return/project:", error);
+    console.error("Erro em /return/project:", error);
     return res.status(500).json({ error: "Erro ao buscar projetos" });
   }
 })
@@ -8265,6 +8338,154 @@ app.post("/call/accept/client", tokenVerify, async (req, res) => {
   } catch (error) {
     console.log(error)
     return res.status(500).json({error: error})
+  }
+})
+app.post("/percent/updt", tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  const {percenter} = req.body;
+  const porc = percenter.replace(/%g/, "")
+  const porcent = parseInt(porc)
+  try {
+    const verifierStore = await StoreCad.findOne({
+      name: name,
+      email: email
+    })
+    if (!verifierStore){
+      return res.status(400).json({
+        error: "Oxi, como vc n tem loja?"
+      })
+    }
+    if (porcent >= 100){
+      const updter = await projectDatas.findOneAndUpdate({
+      storeName: verifierStore.storeName.replaceAll("/", " "),
+      storeAccept: true,
+      clientAccept: true,
+    }, {
+      percentOfConclusion: porcent,
+      finished: true
+    })
+    if (!updter){
+      return res.redirect("/stores/home")
+    }
+    return res.redirect("/stores/home")
+    }else{
+      const updter = await projectDatas.findOneAndUpdate({
+      storeName: verifierStore.storeName.replaceAll("/", " "),
+      storeAccept: true,
+      clientAccept: true,
+    }, {
+      percentOfConclusion: porcent 
+    })
+    if (!updter){
+      return res.redirect("/stores/home")
+    }
+    return res.redirect("/stores/home")
+    }
+  } catch (error) {
+    
+  }
+})
+app.post("/call/change/project", tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  const {data, ghost} = req.body
+  try {
+    const updt = await projectDatas.findOneAndUpdate({
+      code: ghost
+    },
+  {
+    term: data
+  })
+  if (updt){
+    return res.redirect("/stores/home")
+  }
+  } catch (error) {
+    
+  }
+})
+app.post("/project/version/launcher", uploadProject.single("file"), tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  const {description, version, side} = req.body;
+  let hash = ""
+  try {
+    if (req.file){
+      const processado = await compressUpload(req.file);
+      if (processado.compressed) await fs.unlink(req.file.path);
+    
+    if (side == "store-side"){
+      const storeNameVerify = await StoreCad.findOne({
+        name: name,
+        email: email
+      })
+      if (!storeNameVerify){
+        return res.status(404).json({
+          error: 'Loja n encontrada'
+        })
+      }
+      const arquivo = await saveProjectFile(processado, req.file.originalname);
+      const verifyProject = await projectDatas.findOne({
+        storeName: storeNameVerify.storeName.replaceAll("/", " "),
+        storeAccept: true,
+        clientAccept: true,
+        finished: false
+      })
+      if (!verifyProject){
+        return res.status(404).json({
+          error: "Projeto inascessivel"
+        })
+      }
+      const creator = await projectControl.create({
+        name: name,
+        email: email,
+        storeName: storeNameVerify.storeName.replaceAll("/", " "),
+        file: arquivo,
+        code: verifyProject.code,
+        projectType: verifyProject.projectType,
+        versionDay: version,
+        storePrice: verifyProject.storePrice,
+        side: side
+      })
+      return res.status(200).json({
+        url: "/stores/home"
+      })
+    }
+  }else{
+     if (side == "store-side"){
+      const storeNameVerify = await StoreCad.findOne({
+        name: name,
+        email: email
+      })
+      if (!storeNameVerify){
+        return res.status(404).json({
+          error: 'Loja n encontrada'
+        })
+      }
+      const verifyProject = await projectDatas.findOne({
+        storeName: storeNameVerify.storeName.replaceAll("/", " "),
+        storeAccept: true,
+        clientAccept: true,
+        finished: false
+      })
+      if (!verifyProject){
+        return res.status(404).json({
+          error: "Projeto inascessivel"
+        })
+      }
+      const creator = await projectControl.create({
+        name: name,
+        email: email,
+        storeName: storeNameVerify.storeName.replaceAll("/", " "),
+        file: [],
+        code: verifyProject.code,
+        projectType: verifyProject.projectType,
+        versionDay: version,
+        storePrice: verifyProject.storePrice,
+        side: side
+      })
+      return res.redirect("/stores/home")
+  }
+}
+  } catch (error) {
+    console.error(error)
   }
 })
 app.use((err, req, res, next) => {

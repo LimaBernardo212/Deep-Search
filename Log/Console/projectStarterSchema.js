@@ -17,6 +17,7 @@ const projectDatas = new mongoose.Schema({
   percentOfConclusion: Number,
   clientAccept: Boolean,
   storeAccept: Boolean,
-  storePrice: Number
+  storePrice: Number,
+  finished: Boolean
 });
 export default mongoose.model("project-datas", projectDatas);

@@ -304,17 +304,21 @@
         });
         }
         
-        if (data.type == "project" && data.rules == false){
+        if (data.type == "project"){
+          
           const deslizador = document.querySelector(".chatDeslizante")
           const img = document.querySelector("#chato")
           const arrow = document.querySelector("#arrow")
           const projectM = document.querySelector(".projectMeaning");
           plans.classList.add("itenSelectedObsolence")
-          projectM.addEventListener("click", () => {
+          if (data.rules == false){
+            projectM.addEventListener("click", () => {
            window.location.href = "/client/area/project"
           })
-          let arrasto = null;
+          
 
+          }
+          let arrasto = null;
 document.addEventListener("pointerdown", (e) => {
   const chato = e.target.closest("#chato");
   if (!chato) return;
@@ -360,7 +364,9 @@ function finalizarArrasto() {
     setTimeout(() => {
       body.style.opacity = "1"
     },10)
-    window.location.href = "/client/area/project"
+    if (!data.rules){
+      window.location.href = "/client/area/project"
+    }
   } else {
     // Não chegou: volta para o início
     deslizador.style.backgroundColor = "transparent"
@@ -409,8 +415,8 @@ document.addEventListener("pointercancel", finalizarArrasto);
                 imager.innerHTML = `<label>${selectedFile.name}</label>
             <input
               type="file"
-              name="filezinho"
-              id="filezinho"
+              name="upzt"
+              id="upzt"
               accept="image/*"
             />`;
                 imager.style.backgroundColor = "#262526";
@@ -421,6 +427,27 @@ document.addEventListener("pointercancel", finalizarArrasto);
               };
               reader.readAsDataURL(files);
             }
+            const senderBtn = document.querySelector(".dawn-project-description-button")
+            const descript = document.querySelector(".upsideDown")
+            const vers = document.querySelector("#version")
+            senderBtn.addEventListener("click", async (e) => {
+              e.preventDefault()
+              const form = new FormData();
+              if (selectedFile)form.append("file",selectedFile)
+              form.append("description",descript.value)
+              form.append("version",vers.value)
+              form.append("side", "store-side")
+              const versionLauncher = await fetch("/project/version/launcher", {
+                method: "POST",
+                body: form
+              })
+              if (!versionLauncher){
+                window.alert("Erro ao lançar a versão tente novamente")
+              }else{
+                const data = await versionLauncher.json()
+                window.location.href = `${data.url}`
+              }
+            })
              client.addEventListener("click", () => {
         window.location.href = "/client/area/project"
       })
