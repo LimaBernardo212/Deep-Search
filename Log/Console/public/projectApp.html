@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLIMPUS - Your project area</title>
+    <link
+      rel="shortcut icon"
+      href="/favicons/favicon.ico"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="/style/style.css" />
+    <link
+      rel="stylesheet"
+      href="/style/mobile.css"
+      media="screen and (orientation: portrait)"
+    />
+</head>
+<body>
+    <header class="homenav">
+      <div class="consoleImg">
+        <img src="/img/forPlataform.png" alt="" />
+      </div>
+
+      <a href="/more">
+        <div class="account">
+          <div class="person" id="people">
+            <img
+              src="https://img.icons8.com/?size=100&id=p8UFrp2VUgHR&format=png&color=000000"
+              alt=""
+            />
+          </div>
+      </a>
+        <a href="/stores/home">
+          <div class="settings" id="sett">
+            <img
+              src="https://img.icons8.com/?size=100&id=7WXIp2PWYSPH&format=png&color=000000"
+              alt=""
+            />
+          </div>
+        </a>
+      </div>
+    </header>
+    <section class="userPOV">
+      <aside class="leftBar">
+        <div class="divAndYourLabel">
+          <div id="home" class="itens" title="Home">
+            <img
+              src="https://img.icons8.com/?size=100&id=8xhovyHdOQzF&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Home</p>
+        </div>
+
+        <div class="divAndYourLabel">
+          <div id="schedule" class="itens" title="Your Schedules">
+            <img
+              src="https://img.icons8.com/?size=100&id=ZH1JWehKJFAC&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Schedules</p>
+        </div>
+
+        <div class="divAndYourLabel  exclude">
+          <div id="treatments" class="itens" title="Your Treatments">
+            <img
+              src="https://img.icons8.com/?size=100&id=VaS1z4cK3Uyr&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Treatments</p>
+        </div>
+
+        <div class="divAndYourLabel">
+          <div id="plansinapp" class="itens" title="Yours Plans in Stores">
+            <img
+              src="https://img.icons8.com/?size=100&id=sZcClXgC8afe&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Plans</p>
+        </div>
+
+        <div class="divAndYourLabel">
+          <div id="projects" class="itenSelected itens" title="Your Project">
+            <img
+              src="https://img.icons8.com/?size=100&id=ODiyRQT9k7dr&format=png&color=000000"
+              alt=""
+            />
+          </div>
+          <p>Projects</p>
+        </div>
+
+        
+
+        <div class="divAndYourLabel moreIten">
+  <div id="more" class="itens" title="more">
+    <img
+      src="https://img.icons8.com/?size=100&id=tVOEZhvYNBN0&format=png&color=000000"
+      alt=""
+    />
+  </div>
+  <div class="more-content">
+    <div class="API">
+      <div class="APIimg">
+        <img src="https://img.icons8.com/?size=100&id=85950&format=png&color=FFFFFF" alt="">
+      </div>
+      <div class="APIlabel">API</div>
+    </div>
+    <div class="API">
+      <div class="APIimg">
+        <img src="https://img.icons8.com/?size=100&id=86134&format=png&color=FFFFFF" alt="">
+      </div>
+      <div class="APIlabel">Stores</div>
+    </div>
+  </div>
+</div>
+      </aside>
+      <main class="infoContent">
+        <div id="loading"></div>
+        <div class="content">
+          <div class="store-content"></div>
+        </div>
+      </main>
+    </section>
+</body>
+<script>
+    function render(el) {
+        const element = document.createElement("div");
+        element.classList.add("storeD");
+        element.innerHTML = el;
+        element.style.opacity = '0'
+        return element;
+      }
+      const content = document.querySelector(".content");
+    const loading = document.querySelector("#loading");
+    const storecontent = document.querySelector(".store-content");
+    
+    const schedule = document.querySelector("#schedule")
+    const more = document.querySelector(".moreIten");
+    const contenter = document.querySelector(".more-content");
+    const plans = document.querySelector("#plansinapp")
+    const project = document.querySelector("#home")
+      project.addEventListener("click", () => {
+      window.location.href = "/home.html"
+    })
+    plans.addEventListener("click", () => {
+      window.location.href = `/my/plan`
+    })
+    more.addEventListener("click", () => {
+      console.log(more); // Deve mostrar o elemento
+console.log(contenter);
+      window.location.href = "/more"
+    })
+    schedule.addEventListener('click', () => {
+      console.log('Sensacional d+ serio muito top')
+      window.location.href = '/schedule/home';
+    })
+    window.addEventListener("load", async () => {
+        const ini = await fetch("/project/me", {
+            method: "GET",
+            headers: {"Content-Type": "application/json"}
+        })
+        if (!ini){
+            console.log("Error ao logar")
+        }
+        const data = await ini.json()
+        content.appendChild(render(data.html))
+        loading.style.opacity = '0'
+        setTimeout(() => {
+            content.style.opacity = "1"
+            const storeD = document.querySelector(".storeD")
+            storeD.style.opacity = "1"
+        }, 300);
+        const central_plus = document.querySelector(".central-plus");
+        if (central_plus){
+          central_plus.addEventListener("click", () => {
+          window.location.href = "/home.html";
+          })
+        }
+        const projectBoxes = document.querySelectorAll(".store")
+        projectBoxes.forEach((el) => {
+            el.addEventListener("click", () => {
+                let code = el.getAttribute("data-project")
+                window.location.href = `/chat-area/:${code}`
+            })
+        })
+        });
+</script>
+</html>

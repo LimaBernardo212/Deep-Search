@@ -8090,7 +8090,7 @@ app.post(
       }
       
       const date = new Date()
-      const day = date.getTime()
+      const day = date.getDay()
       code = crypto
         .createHash("sha256")
         .update(`${day}|${projectType}|${storeName}|${description}`)
@@ -8486,6 +8486,112 @@ app.post("/project/version/launcher", uploadProject.single("file"), tokenVerify,
 }
   } catch (error) {
     console.error(error)
+  }
+})
+app.get("/project/app", (req, res) => {
+  return res.sendFile(path.join(__dirname, "public", "projectApp.html"))
+})
+function truncarTexto(texto, limite) {
+  return texto.length > limite ? texto.slice(0, limite) + ".." : texto;
+}
+app.get("/project/me", tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  try {
+    const projectPush = await projectDatas.find({
+      name: name,
+      email: email,
+      finished: false,
+    }).lean()
+    let stcrArr = []
+    if (projectPush.length === 0){
+      return res.status(200).json({
+        html: `<div class="notAllowed">
+  <div class="call-action">
+    <h1 class="call-h1">
+      You don't have  <strong class="GreenCard">projects</strong><strong class="pointer">.</strong>
+    </h1>
+    <p class="call-p">Click and choose a store of your preference, create a project, and come back here later.</p>
+  </div>
+
+  <div class="central-plus">
+    <div class="label-plus">
+      <p>
+        Start your project <strong class="GreenCard">Now</strong>
+      </p>
+    </div>
+    <div class="img-plus">
+      <img src="https://img.icons8.com/?size=100&id=1OvPrBUWbMke&format=png&color=000000">
+    </div>
+  </div>
+</div>`
+      })
+    }
+    for (let i = 0; i < projectPush.length; i++) {
+      const el = projectPush[i];
+      console.log(el.storeName)
+      const storer = await StoreCad.findOne({
+        storeName: el.storeName.replaceAll(" ", "/")
+      })
+      if (!storer){
+        return res.status(404).json( {quest: "Loja Fantasma?"})
+      }
+      if (el.storeAccept && el.clientAccept){
+        let stcr = `<div class="store shine" data-project="${el.code}">
+                        <div class="juntos">
+                            <div id="img">
+                                <img src="${
+                                  storer.storeImagePath
+                                }" alt="">
+                            </div>
+                            <div id="storeinfos">
+                                <p id="storename"><strong class="GreenCard">&lt;/</strong>${storer.storeName.replaceAll(
+                                  "/",
+                                  " ",
+                                )}<strong class="GreenCard">/></strong></p>
+                                <p id="storeDescription">${
+                                  truncarTexto(el.description, 300)
+                                }</p>
+                            </div>
+                        </div>
+                        <div id="moreinfos">
+                            <button data-fav="null">
+                                <img src="https://img.icons8.com/?size=100&id=FhmqdMJNunNK&format=png&color=000000">
+                            </button>
+                        </div>
+                    </div>`
+                    stcrArr.push(stcr)
+      }else{
+        let stcr = `<div class="store" data-project="${el.code}">
+                        <div class="juntos">
+                            <div id="img">
+                                <img src="${
+                                  storer.storeImagePath
+                                }" alt="">
+                            </div>
+                            <div id="storeinfos">
+                                <p id="storename"><strong class="GreenCard">&lt;/</strong>${storer.storeName.replaceAll(
+                                  "/",
+                                  " ",
+                                )}<strong class="GreenCard">/></strong></p>
+                                <p id="storeDescription">${
+                                  truncarTexto(el.description, 300)
+                                }</p>
+                            </div>
+                        </div>
+                        <div id="moreinfos">
+                            <button data-fav="null">
+                                <img src="https://img.icons8.com/?size=100&id=FhmqdMJNunNK&format=png&color=000000">
+                            </button>
+                        </div>
+                    </div>`
+                    stcrArr.push(stcr)
+      }
+    }
+    return res.status(200).json({
+      html: stcrArr.join("")
+    })
+  } catch (error) {
+    console.log(error)
   }
 })
 app.use((err, req, res, next) => {
