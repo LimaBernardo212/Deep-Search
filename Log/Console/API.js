@@ -46,6 +46,7 @@ import ProjectService from "./ProjectService.js";
 import projectStarterSchema from "./projectStarterSchema.js";
 import { emitKeypressEvents } from "readline";
 import projectControl from "./projectVersionControl.js";
+import codeSchema from "./codeSchema.js";
 
 
 dotenv.config();
@@ -8080,6 +8081,8 @@ app.post(
         storeAccept: false,
         storePrice: 0,
         finished: false,
+        payed: false,
+        stripeId: null
       });
       if (creator) {
         console.log("Criado com sucesso");
@@ -8110,6 +8113,8 @@ app.post(
         storeAccept: false,
         storePrice: 0,
         finished: false,
+        payed: false,
+        stripeId: null
       });
       if (creator) {
         console.log("Criado com sucesso");
@@ -8592,6 +8597,227 @@ app.get("/project/me", tokenVerify, async (req, res) => {
     })
   } catch (error) {
     console.log(error)
+  }
+})
+app.get("/project/pr/:projectCode", tokenVerify, async (req, res) =>{
+  const code = req.params.projectCode;
+  const {name, email} = req.user
+  try {
+    console.log(code)
+    const projectF = await projectDatas.findOne({
+      name: name,
+      email: email,
+      code: code,
+
+    })
+    if (!projectF){
+      return res.status(404).json({
+        quest: 'Como vc n tem projeto wtfk'
+      })
+    }
+    if (projectF.clientAccept && projectF.storeAccept){
+      return res.redirect(`/chat/project/:${code}`)
+    }
+    
+      return res.sendFile(path.join(__dirname, "public", "payProject.html"))
+    
+    
+  } catch (error) {
+    console.error(error)
+    return res.status(500).json({
+      error: error
+    })
+  }
+})
+app.post("/get/payment/project", tokenVerify, async (req, res) => {
+  const  {code} = req.body;
+  const {name, email} = req.user;
+  console.log(code)
+  try {
+    const findProject = await projectDatas.findOne({
+      name: name,
+      email: email,
+      code: code,
+    })
+    if (!findProject){
+      return res.status(404).json({
+        error: "Como vc n tem projeto wtfk"
+      })
+    }
+    if (findProject.storeAccept){
+      let stcr = `<section class="choice">
+        <div class="window">
+            <div>
+                <h1><strong class="consoleWrite">$</strong>Start this project <strong class="GreenCard">now</strong></h1>
+                <p>The store has responded, here is your quote<stong class="consoleWrite">$${findProject.storePrice / 100}</stong>and here is your timeframe<strong class="consoleWrite"> ${findProject.term}</strong></p>
+                <div class="windowButtons"><button id="y">Continue</button> or <button id="n">Back</button></div>
+            </div>
+        </div>
+    </section>`
+    return res.status(200).json({
+      html: stcr
+    })
+    }else{
+      let stcr = `<section class="choice">
+        <div class="window">
+            <div>
+                <h1><strong class="consoleWrite">$</strong>The project has not been  <strong class="GreenCard">started.</strong></h1>
+                <p>Wait longer, or try another store.</p>
+                <div class="windowButtons"><button id="y">Continue</button>
+            </div>
+        </div>
+    </section>`
+    return res.status(200).json({
+      html: stcr
+    })
+    }
+  } catch (error) {
+    console.log(error)
+    return res.status(500).json({
+      error: error
+    })
+  }
+})
+app.post("/pay/project/app", tokenVerify, async (req, res) => {
+  const { code } = req.body;
+  const {name, email} = req.user;
+  try {
+    const findProject = await projectDatas.findOne({
+      name: name,
+      email: email,
+      code: code,
+    })
+    if (!findProject){
+      return res.status(400).json({
+        error: 'Vc n tem loja n man?'
+      })
+    }
+    const price = findProject.storePrice
+    const productDescription = "Project entry fee paid via Stripe"
+    const productName = `Pay with App : ${JSON.stringify(
+    criptografar(generateCode()).authTag,
+  )}`
+  const findStoreName = await StoreCad.findOne({
+    storeName: findProject.storeName.replaceAll(" ", "/")
+  })
+  if (!findStoreName){
+    return res.status(404).json({
+      loja: "Não encontrada"
+    })
+  }
+ const bankData = await BankSchema.findOne({
+      name: findStoreName.name,
+      email: findStoreName.email,
+      active: true,
+    });
+
+    if (!bankData) {
+      console.log("n possui banco");
+      return res.status(400).json({
+        error: "Loja não possui dados bancários",
+      });
+    }
+    const stripeProduct = await stripe.products.create({
+      name: productName,
+      description: productDescription,
+      metadata: {
+        storeOwner: name,
+        ownerEmail: email,
+      },
+    })
+    const stripeProductPrice = await stripe.prices.create({
+      product: stripeProduct.id,
+      unit_amount: price,
+      currency: "brl",
+    });
+    const applicationFeeAmount = Math.floor(price * 0.03);
+    const session = await stripe.checkout.sessions.create({
+      mode: "payment",
+      payment_method_types: [
+        "card", // Cartão de crédito/débito
+        "boleto", // Boleto (Brasil)
+        //"pix", // PIX (Brasil) 🔥
+      ],
+      //expires_at: Math.floor(Date.now() / 1000) + (60 * 60 * 2),
+      line_items: [
+        {
+          price_data: {
+            currency: "brl",
+            product_data: {
+              name: productName,
+            },
+            unit_amount: price,
+          },
+          quantity: 1,
+        },
+      ],
+      payment_method_options: {
+        boleto: {
+          expires_after_days: 3,
+        },
+      },
+      payment_intent_data: {
+        transfer_data: {
+          destination: bankData.stripe_id,
+        },
+        metadata: {
+          code: code,
+          user_name: name,
+          user_email: email,
+        },
+      },
+
+      success_url: `http://localhost:3000/project/sucess?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `http://localhost:3000/cancel/payment/project`,
+      customer_email: email,
+      metadata: {
+        userId: req.user.id,
+        userName: name,
+        code: code,
+      },
+      locale: "pt-BR", // ✅ Interface em português
+      billing_address_collection: "required", // ✅ Obrigatório para boleto
+    });
+    if (!session) {
+      return res.status(400).json({ error: "ERROR in payment :(" });
+    }
+    const updateStripeId = await projectDatas.findOneAndUpdate( {code: code}, {
+      stripeId: session.id,
+    });
+    if (!updateStripeId) {
+      return res.status(400).json({ error: "erro ao atualizar stripeId" });
+    }
+    return res.status(200).json({
+      checkoutUrl: session.url, // ✅ URL para redirecionar
+      sessionId: session.id,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "erro no servidor", msg: error });
+  }
+})
+app.get("/project/sucess", async (req, res) => {
+  const session_id = req.query.session_id;
+  console.log(session_id)
+  try{
+    const status = await stripe.checkout.sessions.retrieve(session_id);
+    if (status.payment_status === "paid"){
+      const find = await projectDatas.findOneAndUpdate({
+        stripeId: session_id,
+      }, {
+        clientAccept: true,
+        payed: true
+      })
+      //Quando for fazer os analytics fazer essa parte, pois o deles e diferente
+      return res.redirect("/project/app")
+    }else{
+      return res.redirect("/project/app")
+    }
+  }catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      error: error,
+    });
   }
 })
 app.use((err, req, res, next) => {

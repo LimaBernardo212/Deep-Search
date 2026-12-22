@@ -184,7 +184,7 @@ console.log(contenter);
         projectBoxes.forEach((el) => {
             el.addEventListener("click", () => {
                 let code = el.getAttribute("data-project")
-                window.location.href = `/chat-area/:${code}`
+                window.location.href = `/project/pr/${code}`
             })
         })
         });

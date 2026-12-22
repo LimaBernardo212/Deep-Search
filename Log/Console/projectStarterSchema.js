@@ -18,6 +18,8 @@ const projectDatas = new mongoose.Schema({
   clientAccept: Boolean,
   storeAccept: Boolean,
   storePrice: Number,
-  finished: Boolean
+  finished: Boolean,
+  payed: Boolean,
+  stripeId: String,
 });
 export default mongoose.model("project-datas", projectDatas);

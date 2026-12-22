@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLIMPUS - Start project</title>
+    <link
+      rel="shortcut icon"
+      href="/favicons/favicon.ico"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="/style/style.css" />
+    <link
+      rel="stylesheet"
+      href="/style/mobile.css"
+      media="screen and (orientation: portrait)"
+    />
+</head>
+<body>
+    
+</body>
+<script>
+    function render(el) {
+          const element = document.createElement("div");
+          element.classList.add("all");
+          element.innerHTML = el;
+          return element;
+        }
+    window.addEventListener('load', async () => {
+        const path = window.location.pathname
+    console.log(path)
+    const code = path.split("/").pop()
+    console.log(code)
+    const body = document.querySelector("body")
+        try {
+        const res = await fetch("/get/payment/project", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: code })
+        })
+
+        const data = await res.json()
+
+        if (!res.ok) {
+            body.appendChild(render(`<p>${data.error || "Erro ao carregar o projeto"}</p>`))
+            return
+        }
+
+        body.appendChild(render(data.html))
+    } catch (err) {
+        console.error(err)
+        body.appendChild(render("<p>Falha de conexão com o servidor</p>"))
+    }
+    const y = document.querySelector("#y")
+    const n = document.querySelector("#n")
+    if (n){
+        y.addEventListener("click", async () => {
+            const payFetch = await fetch("/pay/project/app", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    code: code
+                })
+            })
+            if (payFetch.ok){
+                const data = await payFetch.json()
+                const checkoutUrl = data.checkoutUrl
+                window.location.href = checkoutUrl
+            }
+        })
+        n.addEventListener("click", () => {
+            window.location.href = `/project/app`
+        })
+    }
+    })
+    
+</script>
+</html>
