@@ -305,7 +305,7 @@
         }
         
         if (data.type == "project"){
-          
+          let chatControl = false;
           const deslizador = document.querySelector(".chatDeslizante")
           const img = document.querySelector("#chato")
           const arrow = document.querySelector("#arrow")
@@ -344,8 +344,9 @@ document.addEventListener("pointermove", (e) => {
   chato.dataset.x = x;
   chato.style.transform = `translateX(${x}px)`;
 });
+const chat = document.querySelector(".portalChat")
 
-function finalizarArrasto() {
+async function finalizarArrasto() {
   if (!arrasto) return;
   const body = document.querySelector("body")
   const { chato } = arrasto;
@@ -364,6 +365,29 @@ function finalizarArrasto() {
     setTimeout(() => {
       body.style.opacity = "1"
     },10)
+   
+    chatControl = true;
+    if (chatControl){
+      const chatLoader = document.querySelector(".chatLoader")
+      console.log(chat.getAttribute("data-chatcode"))
+              const chtStart = await fetch("/give/me/chat", {
+                method: 'POST',
+                 headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  code: chat.getAttribute("data-chatcode")
+                })
+              })
+              if (chtStart.ok){
+                const data = await chtStart.json()
+                chat.appendChild(render(data.html))
+                 chat.style.transform = `translateX(0)`
+                chatLoader.style.opacity = "0"
+                setTimeout(() => {
+                   chatLoader.style.display = "none"
+                }, 300)
+                
+              }
+            }
     if (!data.rules){
       window.location.href = "/client/area/project"
     }
@@ -376,8 +400,41 @@ function finalizarArrasto() {
   }
 }
 
+function resetarSlider() {
+  chato.classList.add("solto");
+  chato.dataset.x = 0;
+  chato.style.transform = "translateX(0px)";
+  const chatScheduleData = document.querySelector(".portalChat > .scheduleData")
+  chatScheduleData.remove()
+  arrow.style.opacity = "1";
+  deslizador.style.backgroundColor = "transparent";
+}
+
+function fecharChat() {
+  chat.style.transform = "translateX(120%)";
+  resetarSlider();
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".noChat")) fecharChat();
+});
 document.addEventListener("pointerup", finalizarArrasto);
 document.addEventListener("pointercancel", finalizarArrasto);
+document.addEventListener("change", (e) => {
+  if (e.target.id !== "filer") return;
+
+  const files = e.target.files;
+  console.log(files);
+  if (!files || files.length === 0) return;
+
+  const imgFiler = document.querySelector(".filezao img");
+  if (imgFiler) {
+    imgFiler.src = "https://img.icons8.com/?size=100&id=uZxHK5sdBMFN&format=png&color=000000";
+  }
+  const backB = document.querySelector(".noChat")
+  backB.addEventListener("click", () => {
+    chat.style.transform = "translateX(120%)"
+  })
+});
   const imager = document.querySelector(".uploader");
   const fileContent = document.querySelector("#upzt");
   const fileInput = document.querySelector("#upzt");
@@ -448,6 +505,7 @@ document.addEventListener("pointercancel", finalizarArrasto);
                 window.location.href = `${data.url}`
               }
             })
+            
              client.addEventListener("click", () => {
         window.location.href = "/client/area/project"
       })

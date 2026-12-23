@@ -10,6 +10,7 @@ const projectControl = new mongoose.Schema({
     sizeBytes: Number,
   },
   code: String,
+  versionDescription: String,
   projectType: String,
   versionDay: String,
   storePrice: Number,
