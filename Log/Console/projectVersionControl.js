@@ -13,6 +13,8 @@ const projectControl = new mongoose.Schema({
   versionDescription: String,
   projectType: String,
   versionDay: String,
+  day: String,
+  hour: String,
   storePrice: Number,
   side: String,
 });

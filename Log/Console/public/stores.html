@@ -113,13 +113,34 @@
     </section>
   </body>
   <script>
-    window.addEventListener("load", async () => {
-      function render(el) {
+     async function baixarProjeto(id, nomeArquivo) {
+  try {
+    // Como a página é do mesmo domínio, o cookie de sessão vai junto automaticamente.
+    const res = await fetch(`/messages/download/${encodeURIComponent(id)}`);
+    if (!res.ok) throw new Error(await res.text());
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert("Não foi possível baixar o arquivo: " + err.message);
+  }
+}
+function render(el) {
         const element = document.createElement("div");
         element.classList.add("scheduleData");
         element.innerHTML = el;
         return element;
       }
+    window.addEventListener("load", async () => {
+      
 
       const load = document.querySelector("#loading");
       const content = document.querySelector(".content");
@@ -311,13 +332,13 @@
           const arrow = document.querySelector("#arrow")
           const projectM = document.querySelector(".projectMeaning");
           plans.classList.add("itenSelectedObsolence")
-          if (data.rules == false){
+          
             projectM.addEventListener("click", () => {
            window.location.href = "/client/area/project"
-          })
+            })
           
 
-          }
+          
           let arrasto = null;
 document.addEventListener("pointerdown", (e) => {
   const chato = e.target.closest("#chato");
@@ -414,8 +435,14 @@ function fecharChat() {
   chat.style.transform = "translateX(120%)";
   resetarSlider();
 }
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
   if (e.target.closest(".noChat")) fecharChat();
+  if (e.target.closest(".anotherDownload")){
+    const downloaderId = e.target.closest(".anotherDownload").getAttribute("data-id");
+    const archive = e.target.closest(".anotherDownload").getAttribute("data-archive");
+    //console.log(downloaderId, archive)
+    baixarProjeto(downloaderId, archive)
+  }
 });
 document.addEventListener("pointerup", finalizarArrasto);
 document.addEventListener("pointercancel", finalizarArrasto);
@@ -485,7 +512,7 @@ document.addEventListener("change", (e) => {
               reader.readAsDataURL(files);
             }
             const senderBtn = document.querySelector(".dawn-project-description-button")
-            const descript = document.querySelector(".upsideDown")
+            const descript = document.querySelector(".Describer")
             const vers = document.querySelector("#version")
             senderBtn.addEventListener("click", async (e) => {
               e.preventDefault()
@@ -498,7 +525,7 @@ document.addEventListener("change", (e) => {
                 method: "POST",
                 body: form
               })
-              if (!versionLauncher){
+              if (!versionLauncher.ok){
                 window.alert("Erro ao lançar a versão tente novamente")
               }else{
                 const data = await versionLauncher.json()

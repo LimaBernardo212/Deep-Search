@@ -8409,6 +8409,7 @@ app.post("/project/version/launcher", uploadProject.single("file"), tokenVerify,
   const {name, email} = req.user;
   const {description, version, side} = req.body;
   let hash = ""
+  console.log(description)
   try {
     if (req.file){
       const processado = await compressUpload(req.file);
@@ -8436,6 +8437,9 @@ app.post("/project/version/launcher", uploadProject.single("file"), tokenVerify,
           error: "Projeto inascessivel"
         })
       }
+      const date = new Date()
+    const today = date.toLocaleString("pt-BR").split(" ")
+    const hour = today[1]
       const creator = await projectControl.create({
         name: name,
         email: email,
@@ -8444,6 +8448,10 @@ app.post("/project/version/launcher", uploadProject.single("file"), tokenVerify,
         code: verifyProject.code,
         projectType: verifyProject.projectType,
         versionDay: version,
+        versionDescription: description,
+        day: today[0],
+        hour: hour,
+
         storePrice: verifyProject.storePrice,
         side: side
       })
@@ -8473,19 +8481,27 @@ app.post("/project/version/launcher", uploadProject.single("file"), tokenVerify,
           error: "Projeto inascessivel"
         })
       }
+      const date = new Date()
+    const today = date.toLocaleString("pt-BR").split(" ")
+    const hour = today[1]
       const creator = await projectControl.create({
         name: name,
         email: email,
         storeName: storeNameVerify.storeName.replaceAll("/", " "),
         file: [],
         code: verifyProject.code,
+        versionDescription: description,
         projectType: verifyProject.projectType,
         versionDay: version,
+        day: today[0],
+        hour: hour,
         storePrice: verifyProject.storePrice,
         versionDescription: description,
         side: side
       })
-      return res.redirect("/stores/home")
+      return res.status(200).json({
+        url: "/stores/home"
+      })
   }
 }
   } catch (error) {
@@ -8858,7 +8874,7 @@ app.post("/give/me/chat", tokenVerify, async (req, res) => {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-            let omg =  filez ? `<div class="anotherDownload" data-id="${el._id}"><img src="https://img.icons8.com/?size=100&id=j2CYfsAqFMz0&format=png&color=000000"></div>` : "";
+            let omg =  filez ? `<div class="anotherDownload" data-id="${el._id}" data-archive="${el.file.fileName}"><img src="https://img.icons8.com/?size=100&id=j2CYfsAqFMz0&format=png&color=000000"></div>` : "";
           
         if (el.side == "store"){
           let storeStcr = `<div class="unionE">
@@ -8877,7 +8893,7 @@ app.post("/give/me/chat", tokenVerify, async (req, res) => {
           midContent.push(clientStcr)
         }
       }
-      let stcr = `<div class="top-chat"><div class="noChat"><img src="https://img.icons8.com/?size=100&id=qFjOS4yZ7ilI&format=png&color=000000" alt=""></div></div><div class="mid-chat">${midContent.join("")}</div><div class="low-chat"><form action="/send/store/message" class="messageSender" method="POST" enctype="multipart/form-data"><input type="text" id="menzinho" name="menzinho" placeholder="Send a text:"><input type="text" value="${code}" id="ghost" name="ghost"><div class="filezao"> <label for="filer" class="fileSender"><img src="https://img.icons8.com/?size=100&id=fKXkXwdFHh0T&format=png&color=000000" alt=""></label><input type="file" id="filer" name="filer"></div><button class="messageSend"><img src="https://img.icons8.com/?size=100&id=Qi1Zgj91HBl9&format=png&color=000000"></button></form></div>`
+      let stcr = `<div class="top-chat"><div class="noChat"><img src="https://img.icons8.com/?size=100&id=X3PpUHcCmmeD&format=png&color=000000" alt=""></div></div><div class="mid-chat">${midContent.join("")}</div><div class="low-chat"><form action="/send/store/message" class="messageSender" method="POST" enctype="multipart/form-data"><input type="text" id="menzinho" name="menzinho" placeholder="Type a message..."><input type="text" value="${code}" id="ghost" name="ghost"><div class="filezao"> <label for="filer" class="fileSender"><img src="https://img.icons8.com/?size=100&id=fKXkXwdFHh0T&format=png&color=000000" alt=""></label><input type="file" id="filer" name="filer"></div><button class="messageSend"><img src="https://img.icons8.com/?size=100&id=Qi1Zgj91HBl9&format=png&color=000000"></button></form></div>`
       return res.status(200).json({
         html: stcr
       })
@@ -8934,7 +8950,134 @@ app.post("/send/store/message", uploadProject.single("filer"), tokenVerify, asyn
     });
   }
 })
-//Fazer o downloader do chat amanhã
+app.get("/messages/download/:id", tokenVerify, async (req, res) => {
+  const { name, email } = req.user;
+  const { id } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).send("ID inválido");
+  }
+
+  try {
+    const projeto = await projectZap.findOne({ _id: id });
+    if (!projeto) return res.status(404).send("Projeto não encontrado");
+
+    const caminho = typeof projeto.file === "string" ? projeto.file : path.join(PROJECT_ARCHIVE_UPLOAD_ROOT, path.basename(projeto.file.fileName));;
+    if (!caminho) return res.status(500).send("Arquivo sem caminho salvo");
+
+    const absoluto = path.resolve(caminho);
+if (!existsSync(absoluto)) {
+  console.error("Arquivo não encontrado no disco:", absoluto);
+  return res.status(404).send("Arquivo não existe no servidor");
+}
+
+    const nome = projeto.file?.nome || path.basename(absoluto);
+    return res.download(absoluto, nome, (err) => {
+      if (err && !res.headersSent) res.status(500).send("Erro ao baixar");
+    });
+  } catch (error) {
+    console.error("Erro em /project/download:", error);
+    return res.status(500).send("Erro ao baixar o arquivo");
+  }
+});
+app.get("/chat/project/:code", tokenVerify, async (req, res) => {
+  return res.sendFile(path.join(__dirname, "public", "clientChat.html"))
+})
+const escapeHtml = (s = "") =>
+  String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const TZ = "America/Sao_Paulo";
+const fmtHora = (d) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const fmtDia = (d) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: TZ });
+const quando = (doc) => doc._id.getTimestamp();
+//AI code :<
+app.post("/get/my/chat", tokenVerify, async (req, res) => {
+  const { code } = req.body;
+  if (!code) return res.status(400).json({ error: "Código não informado" });
+
+  try {
+    const [mensagens, updates] = await Promise.all([
+      projectZap.find({ code: `${code}` }).lean(),
+      projectControl.find({ code }).lean(),
+    ]);
+
+    const itens = [
+      ...mensagens.map((doc) => ({ tipo: "msg", doc, data: quando(doc) })),
+      ...updates.map((doc) => ({ tipo: "update", doc, data: quando(doc) })),
+    ].sort((a, b) => a.data - b.data);
+
+    let timeline = "";
+    let diaAtual = null;
+
+    for (const { tipo, doc, data } of itens) {
+      const dia = fmtDia(data);
+      if (dia !== diaAtual) {
+        diaAtual = dia;
+        timeline += `<div class="chat-dia"><span>${dia}</span></div>`;
+      }
+
+      if (tipo === "msg") {
+        let omg = ``
+         if (doc.file){
+          omg = `<div class="anotherDownload swoosh" data-id="${doc._id}" data-archive="${doc.file.fileName}"><img src="https://img.icons8.com/?size=100&id=j2CYfsAqFMz0&format=png&color=000000"></div>`
+         }
+        if (doc.side == 'client'){
+          timeline += `
+          <div class="unionE chat-slide">${omg}
+            <div class="chat-msg-${doc.side}">
+              <p>${escapeHtml(doc.message)}</p>
+              <small>${fmtHora(data)}</small>
+            </div>
+          </div>`;
+        }else{
+          timeline += `
+          <div class="unionE chat-slide">
+            <div class="chat-msg-${doc.side}">
+              <p>${escapeHtml(doc.message)}</p>
+              <small>${fmtHora(data)}</small>
+            </div>${omg}
+          </div>`;
+        }
+      } else {
+        timeline += `
+          <div class="chat-update" data-code="${doc.code}">
+              <strong>Version report for ${escapeHtml(doc.versionDay)} version</strong>
+              <p>${escapeHtml(doc.versionDescription)}</p>
+
+          </div>`;
+      }
+    }
+
+    const html = `
+      <div class="middterm-page">${timeline}</div>
+      <div class="lower-page">
+        <form action="/send/client/store" class="masterOfInputs">
+          <input type="text" id="mens" name="mens" placeholder="Type a message...">
+          <input type="text" value="${escapeHtml(code)}" id="ghost" name="ghost">
+          <div class="fileMan
+          ">
+            <label for="filer" class="fileSender">
+              <img src="https://img.icons8.com/?size=100&id=fKXkXwdFHh0T&format=png&color=000000" alt="">
+            </label>
+            <input type="file" id="filer" name="filer">
+          </div>
+          <button class="messageOut">
+            <img src="https://img.icons8.com/?size=100&id=Qi1Zgj91HBl9&format=png&color=000000">
+          </button>
+        </form>
+      </div>`;
+
+    return res.status(200).json({ html });
+  } catch (error) {
+    console.error("Erro em /get/my/chat:", error);
+    return res.status(500).json({ error: "Erro ao carregar o chat" });
+  }
+});
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     return res

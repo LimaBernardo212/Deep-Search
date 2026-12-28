@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLIMPUS - Project Chat</title>
+    <link rel="stylesheet" href="/style/style.css" />
+     <link
+      rel="stylesheet"
+      href="/style/mobile.css"
+      media="screen and (orientation: portrait)"
+    />
+    <link
+      rel="shortcut icon"
+      href="/favicons/favicon.ico"
+      type="image/x-icon"
+    />
+</head>
+<body style="background-image: linear-gradient(to bottom, #042326, #0d0d0d); background-repeat: no-repeat;">
+    <header class="nbu">
+      <button class="nButton" id="back">
+        <img
+          src="https://img.icons8.com/?size=100&id=81iygwWJnoDA&format=png&color=000000"
+          alt=""
+        />
+      </button>
+    </header>
+    <section class="clientChat-container">
+        <div id="loading"></div>
+        
+    </section>
+</body>
+<script>
+    const back = document.querySelector(".nButton")
+    back.addEventListener("click", () => {
+        window.history.back()
+    })
+    function render(el) {
+          const element = document.createElement("div");
+          element.classList.add("all");
+          element.innerHTML = el;
+          return element;
+        }
+        const load = document.querySelector("#loading")
+        const clientChat = document.querySelector(".clientChat-container")
+    window.addEventListener("load", async () => {
+        const match = window.location.pathname.match(/\/project\/:([^/]+)/);
+const code = match ? match[1] : null;
+        const clientChatReturner = await fetch("/get/my/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                code: code,
+            })
+        })
+        if (clientChatReturner.ok){
+            const data = await clientChatReturner.json()
+            const html = data.html
+            load.style.opacity = "0"
+            clientChat.appendChild(render(html))
+            load.style.display = 'none'
+        }
+    })
+</script>
+</html>
