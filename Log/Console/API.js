@@ -510,10 +510,152 @@ async function verificarAssinaturasExpiradas() {
 // ========================================
 // SUAS ROTAS DE LOGIN (permanecem iguais)
 // ========================================
-cron.schedule("0 * * * *", async () => {
-  console.log("Verificando assinaturas...");
-  await verificarAssinaturasExpiradas();
-});
+const PERCENTUAL_REEMBOLSO = 0.95;
+
+// Trava para evitar rodadas sobrepostas
+let rodandoReembolsos = false;
+
+// Dia de hoje em Brasília, como número comparável (meia-noite UTC do dia)
+function hojeEmBrasilia() {
+  const partes = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date());
+
+  const valor = (tipo) => Number(partes.find((p) => p.type === tipo).value);
+  return Date.UTC(valor("year"), valor("month") - 1, valor("day"));
+}
+
+// Converte o term salvo ("dd/mm/aaaa") para o mesmo formato de hojeEmBrasilia()
+function termoParaDia(termo) {
+  const [dia, mes, ano] = String(termo).split("/").map(Number);
+  if (!dia || !mes || !ano) return NaN;
+  return Date.UTC(ano, mes - 1, dia);
+}
+
+async function prazoDoProjeto() {
+  const hoje = hojeEmBrasilia();
+
+  const candidatos = await projectDatas.find({
+    finished: false,
+    clientAccept: true,
+    storeAccept: true,
+  });
+
+  const projetos = candidatos.filter((el) => {
+    const prazo = termoParaDia(el.term);
+    if (Number.isNaN(prazo)) {
+      console.error(`term inválido no projeto ${el._id}: ${el.term}`);
+      return false;
+    }
+    return prazo < hoje;
+  });
+
+  if (projetos.length === 0) {
+    console.log("Nenhum prazo vencido para reembolsar.");
+    return;
+  }
+
+  for (const el of projetos) {
+    try {
+      // 1. Se já há registro no banco, o reembolso já foi feito
+      const jaRegistrado = await reembolso.findOne({ scheduleId: el._id });
+      if (jaRegistrado) {
+        await projectDatas.updateOne({ _id: el._id }, { $set: { finished: true } });
+        console.log(`Projeto ${el._id} já tinha reembolso: ${jaRegistrado.stripeRefundId}`);
+        continue;
+      }
+
+      const session = await stripe.checkout.sessions.retrieve(el.stripeId);
+      if (!session.payment_intent) continue;
+
+      // 2. Se o Stripe já tem reembolso para essa cobrança, reaproveita
+      const lista = await stripe.refunds.list({
+        payment_intent: session.payment_intent,
+        limit: 10,
+      });
+      let stripeRefund = lista.data.find(
+        (r) => r.status !== "failed" && r.status !== "canceled"
+      );
+
+      // 3. Só cria reembolso novo se não existir nenhum
+      if (!stripeRefund) {
+        const percentual = el.percentOfConclusion > 0 ? 1 : PERCENTUAL_REEMBOLSO;
+        const valor = Math.round(el.storePrice * percentual);
+        if (!Number.isInteger(valor) || valor <= 0) {
+          throw new Error(`storePrice inválido: ${el.storePrice}`);
+        }
+
+        stripeRefund = await stripe.refunds.create(
+          {
+            payment_intent: session.payment_intent,
+            amount: valor,
+            reverse_transfer: true,
+            reason: "requested_by_customer",
+            metadata: {
+              customer_name: el.name,
+              customer_email: el.email,
+              store_name: el.realName,
+              refundPercent: `${Math.round(percentual * 100)}%`,
+            },
+          },
+          // o valor entra na chave: mudar o valor gera outra chave, não colide
+          { idempotencyKey: `refund-${el._id}-${valor}` }
+        );
+      }
+
+      // 4. Registra no banco e fecha o projeto
+      await reembolso.create({
+        name: el.name,
+        email: el.email,
+        storeName: el.realName,
+        totalPrice: stripeRefund.amount,
+        scheduleId: el._id,
+        stripeRefundId: stripeRefund.id,
+        status: stripeRefund.status,
+      });
+
+      await projectDatas.updateOne({ _id: el._id }, { $set: { finished: true } });
+      console.log(`Reembolso ${stripeRefund.id} registrado para o projeto ${el._id}`);
+    } catch (error) {
+      console.error(`Erro ao reembolsar projeto ${el._id}:`, error);
+    }
+  }
+}
+cron.schedule(
+  "*/5 * * * *",
+  async () => {
+    if (rodandoReembolsos) return;
+    rodandoReembolsos = true;
+    try {
+      console.log("Caçando golpistas");
+      await prazoDoProjeto();
+    } catch (error) {
+      console.error("Erro em prazoDoProjeto:", error);
+    } finally {
+      rodandoReembolsos = false;
+    }
+  },
+  { timezone: "America/Sao_Paulo" }
+);
+// Assinaturas: de hora em hora
+cron.schedule(
+  "0 * * * *",
+  async () => {
+    console.log("Verificando assinaturas...");
+    try {
+      await verificarAssinaturasExpiradas();
+    } catch (error) {
+      console.error("Erro em verificarAssinaturasExpiradas:", error);
+    }
+  },
+  { timezone: "America/Sao_Paulo" }
+);
+
+// Reembolsos: a cada 5 minutos
+
 
 async function hashArquivo(caminho) {
   const hash = crypto.createHash("sha256");
