@@ -4772,11 +4772,12 @@ justify-content: center;
   height: 85vh;
   width: 40vw;
   border-radius: 20px;
-  background-color: var(--cor03);
+ background-image: linear-gradient(to bottom, var(--cor06), var(--cor04));
   border: 1px solid var(--cor01Esvoaçada);
   transform: translateX(120%);
   display: flex;
   align-items: center;
+  z-index: 99999999999;
   justify-content: center;
 }
 .chatLoader{
@@ -4823,6 +4824,7 @@ justify-content: center;
   height: 12vh;
   display: flex;
   align-items: center;
+  
 }
 .messageSender{
   display: flex;
@@ -4883,23 +4885,25 @@ justify-content: center;
   width: 32px;
 }
 .storeMSG{
-  width: 32vw;
+  max-width: 32vw;
   min-height: 7vh;
   padding: 10px;
   margin-top: 2vh;
-  color: var(--cor04);
+  color: var(--cor05);
   font-family: var(--fontRoboto);
   font-family: 0.7em;
-  background-color: var(--cor05Esvoaçada);
+  background-color: var(--cor03);
   border: 1px solid var(--cor01Esvoaçada);
   text-align: start;
   border-radius: 10px 10px 10px 0;
 }
 .mid-chat{
   width: 36vw;
+  padding: 0 2vw;
   height: 68vh;
   padding-bottom: 2vh;
   border-bottom: 1px solid var(--cor01Esvoaçada);
+  
   overflow: scroll;
   scrollbar-width: none;
 }
@@ -4927,7 +4931,7 @@ justify-content: center;
   justify-content: center;
 }
 .clientMSG{
-   width: 32vw;
+   max-width: 32vw;
     min-height: 7vh;
   padding: 10px;
   margin-top: 2vh;
@@ -4936,7 +4940,7 @@ justify-content: center;
   font-family: 0.7em;
   background-color: var(--cor00);
   border: 1px solid var(--cor01Esvoaçada);
-  text-align: end;
+  text-align: start;
   border-radius: 10px 10px 0 10px;
 }
 .clientMSG span{
@@ -4945,6 +4949,10 @@ justify-content: center;
 }
 #hole{
   opacity: 0;
+}
+.unionE.unionE:has(> .clientMSG){
+  display: flex;
+  justify-content: end;
 }
 .clientChat-container{
   width: 100vw;
@@ -5019,6 +5027,7 @@ height: 90vh;
   margin: 0 1vw;
 }
 .chat-msg-client small{
+  text-align: end;
   font-size: 0.8em;
   margin: 0.5vh 1.5vw;
 }
@@ -5117,4 +5126,30 @@ height: 90vh;
 }
 .messageOut img{
   width: 24px;
+}
+.blurer{
+  width: 100vw;
+  height: 100vh;
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  display: none;
+  z-index: 99999999;
+  position: fixed; 
+  inset: 0;
+}
+.projectTracking{
+  width: 75vw;
+  display: flex;
+  height: 7vh;
+  align-items: center;
+  justify-content: space-around;
+  margin-right: 10vw;
+  border: 1px solid var(--cor01Esvoaçada);
+  border-radius: 10px;
+  color: var(--cor05);
+  font-family: var(--fontSpace);
+}
+.projectTracking:hover{
+  background-color: var(--cor03);
+  transform: translate(-3px, -3px);
 }

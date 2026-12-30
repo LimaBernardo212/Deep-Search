@@ -3144,7 +3144,7 @@ Manage your ${scheduleRemanescentes} other <strong class="GreenCard">appointment
         finder.description
       }</p></div><div> </div><div class="collector"><label for="">Pending <strong class="GreenCard">Collection</strong></label><span>${formattedBalance}<img src="https://img.icons8.com/?size=100&id=Q26Zttz64XM6&format=png&color=000000"></span></div></div><div class="unionE">
       <div class="chatDeslizante"><img src="https://img.icons8.com/?size=100&id=zCxunYsQKvWt&format=png&color=000000" id="chato"><img src="https://img.icons8.com/?size=100&id=xtzIqx2dFj0C&format=png&color=000000" id="arrow"></div>
-      <div class="projectMeaning"><div class="steps">${perArr.join("")}</div><form action="/percent/updt" method="POST"><input type="text" id="percenter" name="percenter" value="${haveProject.percentOfConclusion}%"></form></div></div><div class="unionE"><form action="/new/version/project:${haveProject.code}" class="upsideDown"><textArea placeholder="Describe your work..." class="Describer"></textArea><div class="columnE"><div class="uploader"><img src="https://img.icons8.com/?size=100&id=UmhTDPAjTqmt&format=png&color=000000"><label for="upzt"><strong class="GreenCard">Drag</strong> or select a file</label><input type="file" name="upzt" id="upzt"></div><div class="unionE"><input type="text" name="version" id="version" class="twins" placeholder="Version - Ex: 1.0"></div><button class="dawn-project-description-button" style="margin-left: 3vw; width: 35vw;">Accept & Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button></div></form></div><aside class="portalChat" data-chatcode="${haveProject.code}"><div class="chatLoader"> </div></aside>`
+      <div class="projectMeaning"><div class="steps">${perArr.join("")}</div><form action="/percent/updt" method="POST"><input type="text" id="percenter" name="percenter" value="${haveProject.percentOfConclusion}%"></form></div></div><div class="unionE"><form action="/new/version/project:${haveProject.code}" class="upsideDown"><textArea placeholder="Describe your work..." class="Describer"></textArea><div class="columnE"><div class="uploader"><img src="https://img.icons8.com/?size=100&id=UmhTDPAjTqmt&format=png&color=000000"><label for="upzt"><strong class="GreenCard">Drag</strong> or select a file</label><input type="file" name="upzt" id="upzt"></div><div class="unionE"><input type="text" name="version" id="version" class="twins" placeholder="Version - Ex: 1.0"></div><button class="dawn-project-description-button" style="margin-left: 3vw; width: 35vw;">Accept & Send <img src="https://img.icons8.com/?size=100&id=jGxeIUyMILEy&format=png&color=000000" alt=""></button></div></form></div><aside class="portalChat" data-chatcode="${haveProject.code}"><div class="chatLoader"> </div></aside><div class="blurer"> </div>`
       return res.status(200).json({
         tudoCerto: ":>",
         finderData: finder,
@@ -8855,7 +8855,8 @@ app.post("/give/me/chat", tokenVerify, async (req, res) => {
       console.log(code)
       let ret = `<div class="top-chat"><div class="noChat"><img src="https://img.icons8.com/?size=100&id=qFjOS4yZ7ilI&format=png&color=000000" alt=""></div></div><div class="mid-chat"></div><div class="low-chat"><form action="/send/store/message" class="messageSender" method="POST" enctype="multipart/form-data"><input type="text" id="menzinho" name="menzinho" placeholder="Send a text:"><input type="text" value="${code}" id="ghost" name="ghost"><div class="filezao"> <label for="filer" class="fileSender"><img src="https://img.icons8.com/?size=100&id=fKXkXwdFHh0T&format=png&color=000000" alt=""></label><input type="file" id="filer" name="filer"></div><button class="messageSend"><img src="https://img.icons8.com/?size=100&id=Qi1Zgj91HBl9&format=png&color=000000"></button></form></div>`
       return res.status(200).json({
-        html: ret
+        html: ret,
+        
       })
     }else{
       const temArquivo = (f) => {
@@ -8874,10 +8875,10 @@ app.post("/give/me/chat", tokenVerify, async (req, res) => {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-            let omg =  filez ? `<div class="anotherDownload" data-id="${el._id}" data-archive="${el.file.fileName}"><img src="https://img.icons8.com/?size=100&id=j2CYfsAqFMz0&format=png&color=000000"></div>` : "";
+            let omg =  filez ? `<div class="anotherDownload swoosh" data-id="${el._id}" data-archive="${el.file.fileName}"><img src="https://img.icons8.com/?size=100&id=j2CYfsAqFMz0&format=png&color=000000"></div>` : "";
           
         if (el.side == "store"){
-          let storeStcr = `<div class="unionE">
+          let storeStcr = `<div class="unionE chat-slide">
             <div class="storeMSG"><div class="realMsg">${escapar(el.message)}</div><div class="anotherInfos"><span>${el.day}</span><span>${el.hour}</span></div></div>${omg}
           </div>`
           
@@ -8886,16 +8887,18 @@ app.post("/give/me/chat", tokenVerify, async (req, res) => {
           if (omg == ``){
             omg = `<div class="wholeTampador"><img src="https://img.icons8.com/?size=100&id=j2CYfsAqFMz0&format=png&color=000000" id="hole"></div>`
           }
-          let clientStcr = `<div class="unionE">${omg}
+          let clientStcr = `<div class="unionE chat-slide">${omg}
             <div class="clientMSG"><div class="realMsg">${escapar(el.message)}</div><div class="anotherInfos"><span>${el.day}</span><span>${el.hour}</span></div></div>
           </div>`
           
           midContent.push(clientStcr)
         }
       }
-      let stcr = `<div class="top-chat"><div class="noChat"><img src="https://img.icons8.com/?size=100&id=X3PpUHcCmmeD&format=png&color=000000" alt=""></div></div><div class="mid-chat">${midContent.join("")}</div><div class="low-chat"><form action="/send/store/message" class="messageSender" method="POST" enctype="multipart/form-data"><input type="text" id="menzinho" name="menzinho" placeholder="Type a message..."><input type="text" value="${code}" id="ghost" name="ghost"><div class="filezao"> <label for="filer" class="fileSender"><img src="https://img.icons8.com/?size=100&id=fKXkXwdFHh0T&format=png&color=000000" alt=""></label><input type="file" id="filer" name="filer"></div><button class="messageSend"><img src="https://img.icons8.com/?size=100&id=Qi1Zgj91HBl9&format=png&color=000000"></button></form></div>`
+      console.log(project.percentOfConclusion)
+      let stcr = `<div class="top-chat"><div class="noChat"><img src="https://img.icons8.com/?size=100&id=X3PpUHcCmmeD&format=png&color=000000" alt=""></div></div><div class="mid-chat">${midContent.join("")}</div><div class="low-chat"><form action="/send/store/message" class="messageSender" method="POST" enctype="multipart/form-data"><input type="text" id="menzinho" name="menzinho" placeholder="Type a message..."><input type="text" value="${code}" id="ghost" name="ghost"><div class="fileMan" style="margin-right:12px;"> <label for="filer" class="fileSender"><img src="https://img.icons8.com/?size=100&id=fKXkXwdFHh0T&format=png&color=000000" alt=""></label><input type="file" id="filer" name="filer"></div><button class="messageOut"><img src="https://img.icons8.com/?size=100&id=Qi1Zgj91HBl9&format=png&color=000000"></button></form></div>`
       return res.status(200).json({
-        html: stcr
+        html: stcr,
+        
       })
     }
   }catch(error){
@@ -9005,7 +9008,14 @@ app.post("/get/my/chat", tokenVerify, async (req, res) => {
       projectZap.find({ code: `${code}` }).lean(),
       projectControl.find({ code }).lean(),
     ]);
-
+    const project = await projectDatas.findOne({
+      code: code
+    })
+    if (!project){
+      return res.status(404).json({
+        error: 'Projeto n encontrado'
+      })
+    }
     const itens = [
       ...mensagens.map((doc) => ({ tipo: "msg", doc, data: quando(doc) })),
       ...updates.map((doc) => ({ tipo: "update", doc, data: quando(doc) })),
@@ -9056,7 +9066,7 @@ app.post("/get/my/chat", tokenVerify, async (req, res) => {
     const html = `
       <div class="middterm-page">${timeline}</div>
       <div class="lower-page">
-        <form action="/send/client/store" class="masterOfInputs">
+        <form action="/send/client/message" class="masterOfInputs" method="POST" enctype="multipart/form-data">
           <input type="text" id="mens" name="mens" placeholder="Type a message...">
           <input type="text" value="${escapeHtml(code)}" id="ghost" name="ghost">
           <div class="fileMan
@@ -9072,12 +9082,57 @@ app.post("/get/my/chat", tokenVerify, async (req, res) => {
         </form>
       </div>`;
 
-    return res.status(200).json({ html });
+    return res.status(200).json({ html:html, track: project.percentOfConclusion });
   } catch (error) {
     console.error("Erro em /get/my/chat:", error);
     return res.status(500).json({ error: "Erro ao carregar o chat" });
   }
 });
+app.post("/send/client/message", uploadProject.single("filer"), tokenVerify, async (req, res) => {
+  const {name, email} = req.user;
+  const  filer   = req.file
+  console.log("body:", req.body);
+  console.log("file:", req.file);
+  const { mens, ghost } = req.body;
+  let arquivo = []
+  try {
+    if (filer){
+      const processado = await compressUpload(filer);
+      if (processado.compressed) await fs.unlink(req.file.path);
+      arquivo = await saveProjectFile(processado, req.file.originalname)
+    }
+    console.log(ghost)
+    const project = await projectDatas.findOne({
+      code: ghost,
+    })
+    if (!project){
+      return res.status(404).json({
+        error: "N temos como te ajudar amigo desculpa :<"
+      })
+    }
+    
+    const date = new Date()
+    const today = date.toLocaleString("pt-BR").split(" ")
+    const hour = today[1]
+    const god = await projectZap.create({
+      name: name,
+      email: email,
+      storeName: project.storeName,
+      file: arquivo,
+      code: ghost,
+      day: today[0],
+      hour: hour,
+      message: mens,
+      side: "client"
+    })
+    return res.redirect("/chat/project/:" + ghost)
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      error: error,
+    });
+  }
+})
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     return res

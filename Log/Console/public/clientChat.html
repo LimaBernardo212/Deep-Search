@@ -24,6 +24,7 @@
           alt=""
         />
       </button>
+      <div class="projectTracking"><div class="steps" style="border: none;"></div><div class="projectTrakingBox"></div></div>
     </header>
     <section class="clientChat-container">
         <div id="loading"></div>
@@ -31,6 +32,26 @@
     </section>
 </body>
 <script>
+     async function baixarProjeto(id, nomeArquivo) {
+  try {
+    // Como a página é do mesmo domínio, o cookie de sessão vai junto automaticamente.
+    const res = await fetch(`/messages/download/${encodeURIComponent(id)}`);
+    if (!res.ok) throw new Error(await res.text());
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert("Não foi possível baixar o arquivo: " + err.message);
+  }
+}
     const back = document.querySelector(".nButton")
     back.addEventListener("click", () => {
         window.history.back()
@@ -59,7 +80,36 @@ const code = match ? match[1] : null;
             load.style.opacity = "0"
             clientChat.appendChild(render(html))
             load.style.display = 'none'
+            const track = document.querySelector(".projectTrakingBox")
+            const steps = document.querySelector(".steps")
+            track.innerHTML = `${data.track}%`
+            let stepsArr = []
+            for (let i = 0; i < data.track; i++) {
+                stepsArr.push(`/`)   
+            }
+            steps.innerHTML = `${stepsArr.join("")}`
         }
+        document.addEventListener("change", (e) => {
+  if (e.target.id !== "filer") return;
+
+  const files = e.target.files;
+  console.log(files);
+  if (!files || files.length === 0) return;
+
+  const imgFiler = document.querySelector(".fileMan img");
+  if (imgFiler) {
+    imgFiler.src = "https://img.icons8.com/?size=100&id=uZxHK5sdBMFN&format=png&color=000000";
+  }
+ 
+});
+document.addEventListener("click", async (e) => {
+  if (e.target.closest(".anotherDownload")){
+    const downloaderId = e.target.closest(".anotherDownload").getAttribute("data-id");
+    const archive = e.target.closest(".anotherDownload").getAttribute("data-archive");
+    //console.log(downloaderId, archive)
+    baixarProjeto(downloaderId, archive)
+  }
+});
     })
 </script>
 </html>
